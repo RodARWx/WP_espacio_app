@@ -1,0 +1,1085 @@
+openapi: 3.0.3
+info:
+  title: ESPACIO Backend API — Phase 2 Contract
+  version: 2.0.0
+  description: >
+    Single authoritative OpenAPI 3.0.3 specification for the ESPACIO Sprint 2 API surface:
+    Catalog & Spatial Sheets (INV-01), Space-Fit Evaluator (INV-02), Visit Scheduling with
+    10-minute atomic Redis TimeSlot locks (INV-03, lockTtlMinutes: 10), and Stripe Checkout,
+    Webhook ingestion, and automated 100% Refunds (INV-04, INV-05).
+servers:
+  - url: https://api.qa.espacio.app
+    description: QA API Gateway (Spring Cloud Gateway)
+  - url: https://api.espacio.app
+    description: Production API Gateway
+  - url: http://localhost:8080
+    description: Local Development Gateway
+
+tags:
+  - name: Catalog & Spatial
+    description: Property catalog, public QR sheets, INV-01 publication, and INV-02 Space-Fit evaluation
+  - name: Scheduling & Locks
+    description: TimeSlots, INV-03 10-minute Redis lock (lockTtlMinutes=10), VisitRequest lifecycle, and QR check-in
+  - name: Stripe Billing & Refunds
+    description: Stripe checkout PaymentIntents, HMAC-signed webhooks, 100% refunds, and PDF invoices
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Keycloak OIDC JWT access token with realm_access.roles (ROLE_TENANT, ROLE_LANDLORD, ROLE_ADMIN)
+    stripeSignature:
+      type: apiKey
+      in: header
+      name: Stripe-Signature
+      description: Raw-body HMAC-SHA256 Stripe webhook signature verified via Webhook.constructEvent()
+
+  schemas:
+    ProblemDetail:
+      type: object
+      required: [type, title, status, detail, errorCode, timestamp]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://api.espacio.ec/errors/inv-02-access-bottleneck
+        title:
+          type: string
+          example: Access Clearance Bottleneck Detected
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: Item 'Sterilizer Cabinet' (width 0.90 m) exceeds mainDoorWidth (0.80 m).
+        instance:
+          type: string
+          example: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/space-fit
+        errorCode:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - RESOURCE_NOT_FOUND
+            - FORBIDDEN_ROLE
+            - INV_01_SPATIAL_INCOMPLETE
+            - INV_02_ACCESS_BOTTLENECK
+            - INV_03_SLOT_LOCKED
+            - INV_04_REFUND_INELIGIBLE
+            - INV_05_PROPERTY_CLOSED
+            - INVALID_STRIPE_SIGNATURE
+            - INVALID_CHECKIN_TOKEN
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-11-29T15:30:00Z"
+        violations:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    RoomDimension:
+      type: object
+      required: [name, length, width, height]
+      properties:
+        name:
+          type: string
+          example: Main Salon
+        length:
+          type: number
+          format: double
+          minimum: 0.1
+          example: 9.2
+        width:
+          type: number
+          format: double
+          minimum: 0.1
+          example: 6.5
+        height:
+          type: number
+          format: double
+          minimum: 0.5
+          example: 2.85
+        usableArea:
+          type: number
+          format: double
+          readOnly: true
+          example: 59.8
+
+    AccessSpecification:
+      type: object
+      required: [mainDoorWidth, mainDoorHeight, floorLevel, hasElevator]
+      properties:
+        mainDoorWidth:
+          type: number
+          format: double
+          minimum: 0.3
+          example: 1.2
+        mainDoorHeight:
+          type: number
+          format: double
+          minimum: 0.5
+          example: 2.25
+        windowWidth:
+          type: number
+          format: double
+          example: 2.4
+        windowHeight:
+          type: number
+          format: double
+          example: 1.4
+        floorLevel:
+          type: integer
+          example: 1
+        hasElevator:
+          type: boolean
+          example: false
+
+    PropertyRequest:
+      type: object
+      required: [title, zone, monthlyRent, propertyKind, rooms, accessSpecs]
+      properties:
+        title:
+          type: string
+          example: Commercial Salon Space - La Carolina
+        description:
+          type: string
+          example: Bright ground-floor commercial space suitable for beauty studio.
+        zone:
+          type: string
+          example: Quito - La Carolina
+        monthlyRent:
+          type: number
+          format: double
+          minimum: 1
+          example: 850.0
+        propertyKind:
+          type: string
+          enum: [COMMERCIAL_RETAIL, RESIDENTIAL, WAREHOUSE_STUDIO]
+          example: COMMERCIAL_RETAIL
+        rooms:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/RoomDimension'
+        accessSpecs:
+          $ref: '#/components/schemas/AccessSpecification'
+
+    PropertyResponse:
+      allOf:
+        - $ref: '#/components/schemas/PropertyRequest'
+        - type: object
+          required: [propertyId, ownerId, status, updatedAt]
+          properties:
+            propertyId:
+              type: string
+              format: uuid
+              example: 550e8400-e29b-41d4-a716-446655440000
+            ownerId:
+              type: string
+              format: uuid
+              example: 71202000-d7e3-4d2b-80f4-fa6ef57dca26
+            status:
+              type: string
+              enum: [DRAFT, AVAILABLE, RENTED, ARCHIVED]
+              example: AVAILABLE
+            listingQrCode:
+              type: object
+              properties:
+                codeId:
+                  type: string
+                  example: qr-550e8400
+                landingUrl:
+                  type: string
+                  format: uri
+                  example: https://qa.espacio.app/p/550e8400
+            updatedAt:
+              type: string
+              format: date-time
+              example: "2026-11-29T15:00:00Z"
+
+    PropertyPageResponse:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyResponse'
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        totalElements:
+          type: integer
+          example: 1
+
+    PropertyCloseRequest:
+      type: object
+      required: [targetStatus]
+      properties:
+        targetStatus:
+          type: string
+          enum: [RENTED, ARCHIVED]
+          example: RENTED
+
+    SpaceFitItem:
+      type: object
+      required: [name, length, width, height, quantity]
+      properties:
+        name:
+          type: string
+          example: Sterilizer Cabinet
+        length:
+          type: number
+          format: double
+          example: 0.9
+        width:
+          type: number
+          format: double
+          example: 0.6
+        height:
+          type: number
+          format: double
+          example: 1.8
+        quantity:
+          type: integer
+          minimum: 1
+          example: 1
+
+    SpaceFitEvaluateRequest:
+      type: object
+      required: [items]
+      properties:
+        targetRoomName:
+          type: string
+          example: Main Salon
+        circulationFactor:
+          type: number
+          format: double
+          default: 1.3
+          example: 1.3
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SpaceFitItem'
+
+    SpaceFitEvaluateResponse:
+      type: object
+      required: [propertyId, verdict, requiredAreaWithCirculation, availableRoomArea, bottlenecks]
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        verdict:
+          type: string
+          enum: [FIT, TIGHT, NO_FIT]
+          example: NO_FIT
+        requiredAreaWithCirculation:
+          type: number
+          format: double
+          example: 3.69
+        availableRoomArea:
+          type: number
+          format: double
+          example: 59.8
+        bottlenecks:
+          type: array
+          items:
+            type: object
+            required: [itemName, constraint, requiredMeters, availableMeters, message]
+            properties:
+              itemName:
+                type: string
+                example: Sterilizer Cabinet
+              constraint:
+                type: string
+                enum: [DOOR_WIDTH, DOOR_HEIGHT, ROOM_HEIGHT, ROOM_AREA]
+                example: DOOR_WIDTH
+              requiredMeters:
+                type: number
+                format: double
+                example: 0.9
+              availableMeters:
+                type: number
+                format: double
+                example: 0.8
+              message:
+                type: string
+                example: Item minimum footprint (0.90 m) exceeds mainDoorWidth (0.80 m).
+
+    TimeSlotRequest:
+      type: object
+      required: [startTime, endTime]
+      properties:
+        startTime:
+          type: string
+          format: date-time
+          example: "2026-12-01T14:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2026-12-01T14:30:00Z"
+
+    TimeSlotResponse:
+      type: object
+      required: [timeSlotId, propertyId, startTime, endTime, status]
+      properties:
+        timeSlotId:
+          type: string
+          format: uuid
+          example: 7b1e8400-e29b-41d4-a716-446655440011
+        propertyId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        startTime:
+          type: string
+          format: date-time
+          example: "2026-12-01T14:00:00Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2026-12-01T14:30:00Z"
+        status:
+          type: string
+          enum: [AVAILABLE, LOCKED, BOOKED, CANCELLED]
+          example: AVAILABLE
+
+    VisitRequestResponse:
+      type: object
+      required: [visitRequestId, timeSlotId, propertyId, tenantId, status, lockTtlMinutes, lockExpiresAt]
+      properties:
+        visitRequestId:
+          type: string
+          format: uuid
+          example: 9f8e7d6c-5b4a-3210-fedc-ba9876543210
+        timeSlotId:
+          type: string
+          format: uuid
+          example: 7b1e8400-e29b-41d4-a716-446655440011
+        propertyId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        tenantId:
+          type: string
+          format: uuid
+          example: 71202000-d80b-4d21-8f35-d74decd85873
+        status:
+          type: string
+          enum:
+            - PENDING_PAYMENT
+            - CONFIRMED
+            - CHECKED_IN
+            - CANCELLED_BY_TENANT
+            - CANCELLED_BY_LANDLORD
+            - CANCELLED_BY_CLOSURE
+            - LANDLORD_NO_SHOW
+            - EXPIRED
+          example: PENDING_PAYMENT
+        lockTtlMinutes:
+          type: integer
+          default: 10
+          example: 10
+          description: Atomic Redis SET NX EX checkout hold duration in minutes (600 seconds)
+        lockKey:
+          type: string
+          example: lock:timeslot:550e8400-e29b-41d4-a716-446655440000:2026-12-01:1400-1430
+        lockExpiresAt:
+          type: string
+          format: date-time
+          example: "2026-11-29T15:40:00Z"
+        visitCheckInToken:
+          type: string
+          description: Ephemeral QR check-in token present only when status is CONFIRMED
+
+    CheckInRequest:
+      type: object
+      required: [visitCheckInToken]
+      properties:
+        visitCheckInToken:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9.visit-9f8e7d6c.sig
+
+    StripeCheckoutRequest:
+      type: object
+      required: [visitRequestId]
+      properties:
+        visitRequestId:
+          type: string
+          format: uuid
+          example: 9f8e7d6c-5b4a-3210-fedc-ba9876543210
+
+    StripeCheckoutResponse:
+      type: object
+      required: [paymentTransactionId, visitRequestId, stripePaymentIntentId, clientSecret, amountCents, currency]
+      properties:
+        paymentTransactionId:
+          type: string
+          format: uuid
+          example: 11112222-3333-4444-5555-666677778888
+        visitRequestId:
+          type: string
+          format: uuid
+          example: 9f8e7d6c-5b4a-3210-fedc-ba9876543210
+        stripePaymentIntentId:
+          type: string
+          example: pi_3Qabc123XYZ
+        clientSecret:
+          type: string
+          example: pi_3Qabc123XYZ_secret_98765
+        amountCents:
+          type: integer
+          example: 2000
+        currency:
+          type: string
+          example: usd
+
+    StripeWebhookAckResponse:
+      type: object
+      required: [received, eventId, eventType]
+      properties:
+        received:
+          type: boolean
+          example: true
+        eventId:
+          type: string
+          example: evt_1Qabc123XYZ
+        eventType:
+          type: string
+          example: payment_intent.succeeded
+
+    StripeRefundRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [BILATERAL_CHECKIN, TENANT_CANCEL_24H, LANDLORD_CANCEL, LANDLORD_NO_SHOW, PROPERTY_CLOSED]
+          example: BILATERAL_CHECKIN
+
+    StripeRefundResponse:
+      type: object
+      required: [paymentTransactionId, stripeRefundId, refundedAmountCents, refundPercentage, status]
+      properties:
+        paymentTransactionId:
+          type: string
+          format: uuid
+          example: 11112222-3333-4444-5555-666677778888
+        stripeRefundId:
+          type: string
+          example: re_3Qabc123XYZ
+        refundedAmountCents:
+          type: integer
+          example: 2000
+        refundPercentage:
+          type: integer
+          example: 100
+        status:
+          type: string
+          enum: [SUCCEEDED, PENDING]
+          example: SUCCEEDED
+
+paths:
+  /api/v1/properties:
+    get:
+      operationId: listAvailableProperties
+      tags: [Catalog & Spatial]
+      summary: Search AVAILABLE properties using spatial and rent filters
+      parameters:
+        - in: query
+          name: zone
+          schema:
+            type: string
+        - in: query
+          name: minDoorWidth
+          schema:
+            type: number
+            format: double
+        - in: query
+          name: maxRent
+          schema:
+            type: number
+            format: double
+      responses:
+        '200':
+          description: Paginated list of matching available properties
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyPageResponse'
+        '400':
+          description: Invalid spatial filter parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/validation-error
+                title: Invalid Query Parameter
+                status: 400
+                detail: Query parameter 'maxRent' must be greater than zero.
+                instance: /api/v1/properties
+                errorCode: VALIDATION_ERROR
+                timestamp: "2026-11-29T15:30:00Z"
+    post:
+      operationId: createDraftProperty
+      tags: [Catalog & Spatial]
+      summary: Create a new Property in DRAFT status (ROLE_LANDLORD)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PropertyRequest'
+      responses:
+        '201':
+          description: Property created in DRAFT state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        '403':
+          description: Caller does not hold ROLE_LANDLORD
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/forbidden-role
+                title: Forbidden Role
+                status: 403
+                detail: Only authenticated users with ROLE_LANDLORD may create properties.
+                instance: /api/v1/properties
+                errorCode: FORBIDDEN_ROLE
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/properties/{propertyId}:
+    get:
+      operationId: getPropertySpatialSheet
+      tags: [Catalog & Spatial]
+      summary: Retrieve a Property and its complete spatial sheet
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Full property details and spatial sheet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        '404':
+          description: Property not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/resource-not-found
+                title: Property Not Found
+                status: 404
+                detail: Property '550e8400-e29b-41d4-a716-446655440000' does not exist.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000
+                errorCode: RESOURCE_NOT_FOUND
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/properties/{propertyId}/publish:
+    post:
+      operationId: publishPropertyInv01
+      tags: [Catalog & Spatial]
+      summary: Publish a DRAFT Property to AVAILABLE enforcing INV-01 spatial completeness
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Property published and ListingQrCode generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        '422':
+          description: INV-01 spatial completeness violation
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-01-spatial-incomplete
+                title: Spatial Completeness Violation (INV-01)
+                status: 422
+                detail: Cannot publish Property in DRAFT without at least one RoomDimension > 0 and complete AccessSpecification.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/publish
+                errorCode: INV_01_SPATIAL_INCOMPLETE
+                timestamp: "2026-11-29T15:30:00Z"
+                violations:
+                  - field: accessSpecs.mainDoorWidth
+                    message: must be greater than 0
+
+  /api/v1/properties/{propertyId}/close:
+    post:
+      operationId: closePropertyInv05
+      tags: [Catalog & Spatial]
+      summary: Close a Property as RENTED or ARCHIVED triggering INV-05 cascade refunds
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PropertyCloseRequest'
+      responses:
+        '200':
+          description: Property closed and cascade cancellation event recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        '409':
+          description: Property is already closed
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-05-property-closed
+                title: Property Already Closed
+                status: 409
+                detail: Property '550e8400-e29b-41d4-a716-446655440000' is already in RENTED state.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/close
+                errorCode: INV_05_PROPERTY_CLOSED
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/properties/{propertyId}/space-fit:
+    post:
+      operationId: evaluateSpaceFitInv02
+      tags: [Catalog & Spatial]
+      summary: Evaluate equipment dimensions against room and access clearances (INV-02)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceFitEvaluateRequest'
+      responses:
+        '200':
+          description: Deterministic Space-Fit evaluation verdict (FIT, TIGHT, or NO_FIT)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceFitEvaluateResponse'
+        '422':
+          description: Space-Fit evaluation rejected due to invalid room or item dimensions
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-02-access-bottleneck
+                title: Access Clearance Evaluation Failed
+                status: 422
+                detail: Target room 'Basement Vault' does not exist in the property spatial sheet.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/space-fit
+                errorCode: INV_02_ACCESS_BOTTLENECK
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/public/listings/{codeId}:
+    get:
+      operationId: getPublicQrListing
+      tags: [Catalog & Spatial]
+      summary: Retrieve public street-QR technical sheet for Astro /p/:code landing
+      parameters:
+        - in: path
+          name: codeId
+          required: true
+          schema:
+            type: string
+            example: qr-550e8400
+      responses:
+        '200':
+          description: Public spatial sheet for QR landing page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyResponse'
+        '404':
+          description: QR code listing not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/resource-not-found
+                title: Public Listing Not Found
+                status: 404
+                detail: No active property listing matches QR code 'qr-unknown'.
+                instance: /api/v1/public/listings/qr-unknown
+                errorCode: RESOURCE_NOT_FOUND
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/properties/{propertyId}/time-slots:
+    get:
+      operationId: listPropertyTimeSlots
+      tags: [Scheduling & Locks]
+      summary: List visit TimeSlots for a Property
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of TimeSlots for the property
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimeSlotResponse'
+        '404':
+          description: Property not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/resource-not-found
+                title: Property Not Found
+                status: 404
+                detail: Cannot list time slots because property '550e8400-e29b-41d4-a716-446655440000' was not found.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/time-slots
+                errorCode: RESOURCE_NOT_FOUND
+                timestamp: "2026-11-29T15:30:00Z"
+    post:
+      operationId: createPropertyTimeSlot
+      tags: [Scheduling & Locks]
+      summary: Create a new visit TimeSlot window (ROLE_LANDLORD)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimeSlotRequest'
+      responses:
+        '201':
+          description: TimeSlot created in AVAILABLE status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeSlotResponse'
+        '400':
+          description: Invalid time slot window (startTime must be before endTime)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/validation-error
+                title: Invalid TimeSlot Window
+                status: 400
+                detail: TimeSlot endTime must be strictly after startTime.
+                instance: /api/v1/properties/550e8400-e29b-41d4-a716-446655440000/time-slots
+                errorCode: VALIDATION_ERROR
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/time-slots/{timeSlotId}/visit-requests:
+    post:
+      operationId: acquireSlotLockAndCreateVisitRequestInv03
+      tags: [Scheduling & Locks]
+      summary: Acquire atomic 10-minute Redis lock (lockTtlMinutes=10) and initiate VisitRequest (INV-03)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: timeSlotId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Atomic Redis lock acquired with lockTtlMinutes=10 (600s) and VisitRequest created in PENDING_PAYMENT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitRequestResponse'
+        '409':
+          description: TimeSlot is already locked or booked under INV-03
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-03-slot-locked
+                title: TimeSlot Already Locked or Booked (INV-03)
+                status: 409
+                detail: TimeSlot '7b1e8400-e29b-41d4-a716-446655440011' is currently held by another checkout session for 10 minutes.
+                instance: /api/v1/time-slots/7b1e8400-e29b-41d4-a716-446655440011/visit-requests
+                errorCode: INV_03_SLOT_LOCKED
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/visit-requests/{visitRequestId}/check-in:
+    post:
+      operationId: checkInVisitRequestInv04
+      tags: [Scheduling & Locks]
+      summary: Verify bilateral QR check-in token and trigger automatic 100% Stripe refund (INV-04)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: visitRequestId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckInRequest'
+      responses:
+        '200':
+          description: VisitRequest transitioned to CHECKED_IN and 100% refund queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitRequestResponse'
+        '422':
+          description: Invalid or expired VisitCheckInToken
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/invalid-checkin-token
+                title: Invalid Check-In Token
+                status: 422
+                detail: The provided VisitCheckInToken is invalid or outside the check-in window.
+                instance: /api/v1/visit-requests/9f8e7d6c-5b4a-3210-fedc-ba9876543210/check-in
+                errorCode: INVALID_CHECKIN_TOKEN
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/payments/checkout:
+    post:
+      operationId: createStripeCheckoutPaymentIntent
+      tags: [Stripe Billing & Refunds]
+      summary: Create Stripe Checkout PaymentIntent for AttendanceDeposit (ROLE_TENANT)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StripeCheckoutRequest'
+      responses:
+        '201':
+          description: Stripe PaymentIntent created and clientSecret returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StripeCheckoutResponse'
+        '409':
+          description: Checkout lock expired or deposit already paid
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-03-slot-locked
+                title: Checkout Lock Expired
+                status: 409
+                detail: The 10-minute Redis checkout lock for visitRequestId '9f8e7d6c-5b4a-3210-fedc-ba9876543210' has expired.
+                instance: /api/v1/payments/checkout
+                errorCode: INV_03_SLOT_LOCKED
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/webhooks/stripe:
+    post:
+      operationId: ingestStripeWebhook
+      tags: [Stripe Billing & Refunds]
+      summary: Verify Stripe-Signature HMAC and process payment_intent.succeeded / charge.refunded
+      security:
+        - stripeSignature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, type, data]
+              properties:
+                id:
+                  type: string
+                  example: evt_1Qabc123XYZ
+                type:
+                  type: string
+                  example: payment_intent.succeeded
+                data:
+                  type: object
+      responses:
+        '200':
+          description: Webhook verified and processed idempotently
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StripeWebhookAckResponse'
+        '400':
+          description: Invalid Stripe-Signature HMAC header
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/invalid-stripe-signature
+                title: Invalid Stripe Webhook Signature
+                status: 400
+                detail: The Stripe-Signature header failed HMAC-SHA256 verification against the configured webhook secret.
+                instance: /api/v1/webhooks/stripe
+                errorCode: INVALID_STRIPE_SIGNATURE
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/payments/{paymentTransactionId}/refund:
+    post:
+      operationId: issueStripeFullRefund
+      tags: [Stripe Billing & Refunds]
+      summary: Issue an idempotent 100% Stripe refund for an eligible attendance deposit (INV-04 / INV-05)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: paymentTransactionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            example: visit-9f8e7d6c-5b4a-3210-fedc-ba9876543210-refund
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StripeRefundRequest'
+      responses:
+        '200':
+          description: 100% Stripe refund issued and escrow ledger updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StripeRefundResponse'
+        '422':
+          description: Deposit is not eligible for refund under INV-04 rules
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/inv-04-refund-ineligible
+                title: Refund Ineligible (INV-04)
+                status: 422
+                detail: Tenant cancellations less than 24 hours before the visit window are not eligible for a 100% refund.
+                instance: /api/v1/payments/11112222-3333-4444-5555-666677778888/refund
+                errorCode: INV_04_REFUND_INELIGIBLE
+                timestamp: "2026-11-29T15:30:00Z"
+
+  /api/v1/invoices/{invoiceId}/pdf:
+    get:
+      operationId: downloadInvoicePdf
+      tags: [Stripe Billing & Refunds]
+      summary: Stream generated PDF invoice for a confirmed attendance deposit
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: invoiceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Binary PDF invoice stream
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Invoice not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                type: https://api.espacio.ec/errors/resource-not-found
+                title: Invoice Not Found
+                status: 404
+                detail: Invoice '22223333-4444-5555-6666-777788889999' does not exist or belongs to another user.
+                instance: /api/v1/invoices/22223333-4444-5555-6666-777788889999/pdf
+                errorCode: RESOURCE_NOT_FOUND
+                timestamp: "2026-11-29T15:30:00Z"
