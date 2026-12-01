@@ -2,6 +2,7 @@
 
 - **Ticket:** [GPWP-91](https://sistemas-uce.atlassian.net/browse/GPWP-91) (`DEVOPS-21`, Req #5)
 - **Realm:** `espacio-qa` | **Client:** `espacio-web-qa` (Public OIDC Client, PKCE `S256`)
+- **Credentials:** Injected via environment variables (`infra/keycloak/.env.example`; no secrets committed in Git)
 - **Issuer:** `http://localhost:8443/realms/espacio-qa`
 - **PKCE Methods Supported:** `plain, S256`
 - **Executed At:** 2026-12-01T04:42:41.515Z
@@ -10,9 +11,9 @@
 
 | Role | Test User | Token Type | Expires In | Granted Scopes | Realm Roles in JWT | Signature Valid |
 | --- | --- | --- | --- | --- | --- | --- |
-| `admin` | `qa-admin` | Bearer | 900s | `openid espacio:admin espacio:visitor espacio:owner profile email` | `admin` | PASS |
-| `owner` | `qa-owner` | Bearer | 900s | `openid espacio:visitor espacio:owner profile email` | `owner` | PASS |
-| `visitor` | `qa-visitor` | Bearer | 900s | `openid espacio:visitor profile email` | `visitor` | PASS |
+| `admin` | `qa-admin` | Bearer | 900s | `openid profile email espacio:admin` | `admin` | PASS |
+| `owner` | `qa-owner` | Bearer | 900s | `openid profile email espacio:owner` | `owner` | PASS |
+| `visitor` | `qa-visitor` | Bearer | 900s | `openid profile email espacio:visitor` | `visitor` | PASS |
 
 ## 2. Scope-Level & RBAC Access Verification (Authorized vs. Unauthorized)
 

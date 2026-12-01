@@ -196,13 +196,6 @@
       "email": "qa-admin@espacio.ec",
       "firstName": "QA",
       "lastName": "Admin",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "EspacioQaAdmin!2026",
-          "temporary": false
-        }
-      ],
       "realmRoles": ["admin"]
     },
     {
@@ -212,13 +205,6 @@
       "email": "qa-owner@espacio.ec",
       "firstName": "QA",
       "lastName": "Owner",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "EspacioQaOwner!2026",
-          "temporary": false
-        }
-      ],
       "realmRoles": ["owner"]
     },
     {
@@ -228,13 +214,6 @@
       "email": "qa-visitor@espacio.ec",
       "firstName": "QA",
       "lastName": "Visitor",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "EspacioQaVisitor!2026",
-          "temporary": false
-        }
-      ],
       "realmRoles": ["visitor"]
     }
   ]

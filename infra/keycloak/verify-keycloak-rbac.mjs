@@ -18,10 +18,23 @@ export const ROUTE_POLICIES = [
 ];
 
 const ROLE_SCOPES = {
-  admin: "openid profile email espacio:admin espacio:owner espacio:visitor",
-  owner: "openid profile email espacio:admin espacio:owner espacio:visitor",
-  visitor: "openid profile email espacio:admin espacio:owner espacio:visitor",
+  admin: "openid profile email espacio:admin",
+  owner: "openid profile email espacio:owner",
+  visitor: "openid profile email espacio:visitor",
 };
+
+/**
+ * Reads a required secret from environment variables (never hardcoded).
+ * @param {string} name
+ * @returns {string}
+ */
+function requireEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing required environment variable '${name}'. Copy infra/keycloak/.env.example to .env and export it.`);
+  }
+  return value;
+}
 
 /**
  * Fetches OIDC discovery metadata and validates S256 PKCE support.
@@ -144,9 +157,9 @@ function startRbacTestServer(jwksUri) {
 async function main() {
   const discovery = await fetchDiscovery(DEFAULT_BASE_URL);
   const users = [
-    { role: "admin", username: "qa-admin", password: process.env.QA_ADMIN_PASS || "EspacioQaAdmin!2026" },
-    { role: "owner", username: "qa-owner", password: process.env.QA_OWNER_PASS || "EspacioQaOwner!2026" },
-    { role: "visitor", username: "qa-visitor", password: process.env.QA_VISITOR_PASS || "EspacioQaVisitor!2026" },
+    { role: "admin", username: "qa-admin", password: requireEnv("QA_ADMIN_PASS") },
+    { role: "owner", username: "qa-owner", password: requireEnv("QA_OWNER_PASS") },
+    { role: "visitor", username: "qa-visitor", password: requireEnv("QA_VISITOR_PASS") },
   ];
 
   const issued = [];
