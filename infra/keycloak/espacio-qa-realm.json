@@ -1,0 +1,241 @@
+{
+  "realm": "espacio-qa",
+  "enabled": true,
+  "displayName": "ESPACIO QA Identity Provider",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Platform administrator with full QA governance, audit, and user management scopes"
+      },
+      {
+        "name": "owner",
+        "description": "Property landlord/owner allowed to manage listings, reference sketches, and visit check-ins"
+      },
+      {
+        "name": "visitor",
+        "description": "Tenant/visitor allowed to search catalog, run Space-Fit evaluations, and book visits"
+      }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "profile",
+      "description": "Standard OIDC profile claims (preferred_username, given_name, family_name)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "description": "Standard OIDC email claim",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "email",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "userinfo.token.claim": "true",
+            "user.attribute": "email",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "email",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "espacio:admin",
+      "description": "Scope-level access for platform administration endpoints",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "espacio:owner",
+      "description": "Scope-level access for property owner management endpoints",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "espacio:visitor",
+      "description": "Scope-level access for catalog search, Space-Fit, and visit booking endpoints",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "clientScope": "espacio:admin",
+      "roles": ["admin"]
+    },
+    {
+      "clientScope": "espacio:owner",
+      "roles": ["owner", "admin"]
+    },
+    {
+      "clientScope": "espacio:visitor",
+      "roles": ["visitor", "owner", "admin"]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "espacio-web-qa",
+      "name": "ESPACIO QA Web & Mobile Public OIDC Client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "https://qa.espacio.ec/*",
+        "http://localhost:3000/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "https://qa.espacio.ec",
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://qa.espacio.ec/*##http://localhost:3000/*"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "email",
+        "espacio:visitor"
+      ],
+      "optionalClientScopes": [
+        "espacio:admin",
+        "espacio:owner"
+      ],
+      "protocolMappers": [
+        {
+          "name": "espacio-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "espacio-api-qa",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "realm-roles-claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "espacio-api-qa",
+      "name": "ESPACIO QA Backend Resource Server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "qa-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "qa-admin@espacio.ec",
+      "firstName": "QA",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "EspacioQaAdmin!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin"]
+    },
+    {
+      "username": "qa-owner",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "qa-owner@espacio.ec",
+      "firstName": "QA",
+      "lastName": "Owner",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "EspacioQaOwner!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["owner"]
+    },
+    {
+      "username": "qa-visitor",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "qa-visitor@espacio.ec",
+      "firstName": "QA",
+      "lastName": "Visitor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "EspacioQaVisitor!2026",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["visitor"]
+    }
+  ]
+}
