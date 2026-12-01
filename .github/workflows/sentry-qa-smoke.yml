@@ -24,8 +24,13 @@ jobs:
         run: node infra/observability/sentry-wiring.mjs --verify-contract
 
       - name: Dispatch QA smoke test event if SENTRY_DSN secret is configured
-        if: ${{ secrets.SENTRY_DSN != '' && github.event_name == 'workflow_dispatch' }}
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ENVIRONMENT: qa
-        run: node infra/observability/sentry-wiring.mjs --send-test
+        run: |
+          if [ -n "$SENTRY_DSN" ]; then
+            node infra/observability/sentry-wiring.mjs --send-test
+          else
+            echo "SENTRY_DSN secret is not configured; skipping smoke test."
+          fi
