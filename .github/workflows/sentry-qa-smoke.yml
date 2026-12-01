@@ -1,0 +1,31 @@
+name: Sentry QA Smoke & Contract Check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "infra/observability/sentry-wiring.mjs"
+      - "docs/observability/sentry-qa-wiring-contract.md"
+      - ".github/workflows/sentry-qa-smoke.yml"
+
+jobs:
+  sentry-qa-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Sentry QA SDK wiring contract
+        run: node infra/observability/sentry-wiring.mjs --verify-contract
+
+      - name: Dispatch QA smoke test event if SENTRY_DSN secret is configured
+        if: ${{ secrets.SENTRY_DSN != '' && github.event_name == 'workflow_dispatch' }}
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_ENVIRONMENT: qa
+        run: node infra/observability/sentry-wiring.mjs --send-test

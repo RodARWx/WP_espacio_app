@@ -153,8 +153,12 @@ if (isMain) {
   const args = new Set(process.argv.slice(2));
   if (args.has("--send-test")) {
     const dsn = process.env.SENTRY_DSN;
-    const res = await sendTestErrorEvent(dsn, { environment: process.env.SENTRY_ENVIRONMENT || "qa" });
-    console.log(`[PASS] Dispatched Sentry test event ${res.eventId} to ${res.envelopeUrl} (HTTP ${res.status})`);
+    const message = process.env.SENTRY_TEST_MESSAGE || `Sentry test error ${Date.now()}`;
+    const res = await sendTestErrorEvent(dsn, {
+      environment: process.env.SENTRY_ENVIRONMENT || "qa",
+      message,
+    });
+    console.log(`[PASS] Dispatched Sentry test event ${res.eventId} ("${message}") to ${res.envelopeUrl} (HTTP ${res.status})`);
   } else {
     await verifyContract();
   }
