@@ -11,8 +11,8 @@ COPY apps/public-qr/ ./apps/public-qr/
 COPY packages/ ./packages/
 
 RUN if [ -f apps/public-qr/package.json ]; then \
-      pnpm install --frozen-lockfile --filter @espacio/public-qr... && \
-      pnpm --filter @espacio/public-qr build && \
+      pnpm install --frozen-lockfile --filter ./apps/public-qr... && \
+      pnpm --filter ./apps/public-qr build && \
       find apps/public-qr/dist -type f -name "*.map" -delete; \
     else \
       mkdir -p apps/public-qr/dist && \
@@ -24,6 +24,8 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 COPY apps/public-qr/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/public-qr/dist /usr/share/nginx/html
+
+USER 101
 
 EXPOSE 8080
 

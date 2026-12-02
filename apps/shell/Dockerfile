@@ -11,8 +11,8 @@ COPY apps/shell/ ./apps/shell/
 COPY packages/ ./packages/
 
 RUN if [ -f apps/shell/package.json ]; then \
-      pnpm install --frozen-lockfile --filter @espacio/shell... && \
-      pnpm --filter @espacio/shell build && \
+      pnpm install --frozen-lockfile --filter shell... && \
+      pnpm --filter shell build && \
       find apps/shell/dist -type f -name "*.map" -delete; \
     else \
       mkdir -p apps/shell/dist && \
@@ -24,6 +24,8 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 COPY apps/shell/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/apps/shell/dist /usr/share/nginx/html
+
+USER 101
 
 EXPOSE 8080
 
