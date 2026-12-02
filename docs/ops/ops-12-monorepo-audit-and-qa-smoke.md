@@ -2,23 +2,24 @@
 
 - **Jira Ticket:** [GPWP-104](https://sistemas-uce.atlassian.net/browse/GPWP-104) (`OPS-12`)
 - **Audit Date:** 2026-12-01
-- **Target Branch Audited:** `develop` (plus cross-branch scan across all 14 `origin/*` branches)
+- **Target Branch Audited:** `develop` (synced after PR #1, #2, #5, #6, #7, #8, and #9 — commit `448633c`)
 
 ## 1. Monorepo Audit Findings (`Dockerfile`, `.gitignore`, `README.md`)
 
-Executed via `node infra/ops/monorepo-audit.mjs .`:
+Executed via `node infra/ops/monorepo-audit.mjs .` (`Summary: 2/3 passed, 1 finding(s)`):
 
 | Check ID | Scope | Status | Findings & Required Action |
 | --- | --- | --- | --- |
-| `AUDIT-GITIGNORE` | Root `.gitignore` | **FINDING (Missing on `develop`)** | Root `.gitignore` does not exist on `develop`, `main`, or `qa` yet. Complete `.gitignore` (ignoring `node_modules/`, `dist/`, `target/`, `.env`, `*.pem`, `*.key`) exists on `feature/GPWP-36-monorepo-structure` (PR #1) and `feature/GPWP-100-storybook-and-runbook` (PR #10). **Action:** Merge PR #1 into `develop`. |
-| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles)** | 0 `Dockerfile`s exist in any branch (`GPWP-85`, `GPWP-87`, and `GPWP-103` are still in *To Do*). Two `docker-compose` files exist: `infra/docker/docker-compose.local.yml` (`GPWP-27`, PR #2 — env-injected secrets, named volumes, healthchecks) and `infra/keycloak/docker-compose.keycloak-qa.yml` (`GPWP-91`, PR #6). **Action:** Complete `GPWP-85`, `GPWP-87`, and `GPWP-103` and enforce non-root `USER` + `HEALTHCHECK`. |
-| `AUDIT-README` | `README.md` coverage | **FINDING (Minimal on `develop`)** | `develop` only contains a 2-line root `README.md`. 25+ module `README.md` files exist on `feature/GPWP-36-monorepo-structure` (PR #1). **Action:** Merge PR #1 into `develop`. |
+| `AUDIT-GITIGNORE` | Root `.gitignore` | **PASS** | Root `.gitignore` is present on `develop` (merged via PR #1 / `GPWP-36`) and covers all 7 required patterns (`node_modules/`, `dist/`, `target/`, `.env`, `!.env.example`, `*.pem`, `*.key`). |
+| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles)** | `0` `Dockerfile`s exist on `develop` (`GPWP-85`, `GPWP-87`, and `GPWP-103` remain in *To Do*). Both compose files are now merged in `develop`: `infra/docker/docker-compose.local.yml` (PR #2 / `GPWP-27` — env-injected secrets, named volumes, healthchecks) and `infra/keycloak/docker-compose.keycloak-qa.yml` (PR #6 / `GPWP-91`). **Action:** Complete `GPWP-85`, `GPWP-87`, and `GPWP-103` and enforce non-root `USER` + `HEALTHCHECK`. |
+| `AUDIT-README` | `README.md` coverage | **PASS** | `27` `README.md` files found across the monorepo (root `README.md` has 70 non-empty lines), merged via PR #1 / `GPWP-36`. |
 
 ## 2. DB Backup & Restore Verification
 
-- **Automation Script:** `infra/ops/db-backup-restore-verify.mjs`
-- **Verification Command (dry-run):** `node infra/ops/db-backup-restore-verify.mjs --dry-run`
-- **Live Execution Status:** **PENDING (`GPWP-102` / `GPWP-27` not yet merged/running in QA)** — Docker CLI (`29.6.1`) is available, and the `mysqldump` -> `mysql` -> `SHOW TABLES` verification plan is unit-tested (`infra/ops/db-backup-restore-verify.test.mjs`, 3/3 passed). Live execution against `espacio-mysql` is scheduled as soon as `GPWP-27` and `GPWP-102` (AWS QA DB backups) are live.
+- **Automation Script:** `infra/ops/db-backup-restore-verify.mjs` (unit tests in `infra/ops/db-backup-restore-verify.test.mjs`, 3/3 passed)
+- **Verification Command (live):** `node infra/ops/db-backup-restore-verify.mjs` (dry-run: `--dry-run`)
+- **Finding & Fix During Live Test:** MySQL 8.4 denied `mysqldump` for non-root `espacio_user` without global `PROCESS` privilege (`Access denied... when trying to dump tablespaces`). Added `--no-tablespaces` to `mysqldump` in `infra/ops/db-backup-restore-verify.mjs` to preserve least-privilege DB access.
+- **Live Execution Status:** **PASS (Local Docker `mysql:8.4` via `GPWP-27`)** — Executed against `espacio-mysql` (`infra/docker/docker-compose.local.yml`, database `espacio_db`, test table `qa_backup_probe`): created `/tmp/espacio_qa_backup.sql` (`2.0K`), restored cleanly, and output `[PASS] BACKUP-RESTORE-MYSQL: MySQL backup/restore verified for 'espacio_db': table count remained 1.` (`EXIT_CODE=0`). AWS QA automated backup verification remains pending `GPWP-102`.
 
 ## 3. QA Smoke Test Matrix (Web + APK + Desktop)
 
