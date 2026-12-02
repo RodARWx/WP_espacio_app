@@ -22,3 +22,4 @@ Canonical documentation is maintained in Confluence:
 | ADR-015 | 4th Polyglot Database (Qdrant / `pgvector` HNSW Schema & RAG Guardrails) | Accepted | GPWP-41 |
 | ADR-016 | Next.js Optional Hybrid Rendering Strategy (SSG, ISR, SSR, CSR) | Accepted (Optional) | GPWP-41 |
 | ADR-017 | Edge Security, API Gateway, Load Balancing, High Availability & ODD Telemetry (QA & PROD) | Accepted | GPWP-41 |
+| ADR-019 | React 19 + Vite Module Federation Host/Remote Contract | Accepted | GPWP-70 |
