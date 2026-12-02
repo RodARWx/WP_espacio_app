@@ -21,5 +21,8 @@
     "gateway:test": "mvn -f apps/api-gateway/pom.xml test",
     "infra:up": "docker compose -f infra/docker/docker-compose.local.yml up -d",
     "infra:down": "docker compose -f infra/docker/docker-compose.local.yml down"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13"
   }
 }
