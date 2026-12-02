@@ -1,8 +1,8 @@
 # Monorepo Docker Audit, Backup Restore & QA Smoke Report (OPS-12 / GPWP-104)
 
 - **Jira Ticket:** [GPWP-104](https://sistemas-uce.atlassian.net/browse/GPWP-104) (`OPS-12`)
-- **Audit Date:** 2026-12-01
-- **Target Branch Audited:** `develop` (synced after PR #1, #2, #5, #6, #7, #8, and #9 — commit `448633c`)
+- **Audit Date:** 2026-12-02
+- **Target Branch Audited:** `develop` (synced after PR #1–#9, #11, #12, and #23 — commit `e7f7f05`)
 
 ## 1. Monorepo Audit Findings (`Dockerfile`, `.gitignore`, `README.md`)
 
@@ -11,8 +11,8 @@ Executed via `node infra/ops/monorepo-audit.mjs .` (`Summary: 2/3 passed, 1 find
 | Check ID | Scope | Status | Findings & Required Action |
 | --- | --- | --- | --- |
 | `AUDIT-GITIGNORE` | Root `.gitignore` | **PASS** | Root `.gitignore` is present on `develop` (merged via PR #1 / `GPWP-36`) and covers all 7 required patterns (`node_modules/`, `dist/`, `target/`, `.env`, `!.env.example`, `*.pem`, `*.key`). |
-| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles)** | `0` `Dockerfile`s exist on `develop` (`GPWP-85`, `GPWP-87`, and `GPWP-103` remain in *To Do*). Both compose files are now merged in `develop`: `infra/docker/docker-compose.local.yml` (PR #2 / `GPWP-27` — env-injected secrets, named volumes, healthchecks) and `infra/keycloak/docker-compose.keycloak-qa.yml` (PR #6 / `GPWP-91`). **Action:** Complete `GPWP-85`, `GPWP-87`, and `GPWP-103` and enforce non-root `USER` + `HEALTHCHECK`. |
-| `AUDIT-README` | `README.md` coverage | **PASS** | `27` `README.md` files found across the monorepo (root `README.md` has 70 non-empty lines), merged via PR #1 / `GPWP-36`. |
+| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles)** | `0` `Dockerfile`s exist on `develop` (`GPWP-85` and `GPWP-103` in *In Progress*; `GPWP-87` in *To Do*). Both compose files are merged in `develop`: `infra/docker/docker-compose.local.yml` (PR #2 / `GPWP-27` — env-injected secrets, named volumes, healthchecks) and `infra/keycloak/docker-compose.keycloak-qa.yml` (PR #6 / `GPWP-91`). **Action:** Complete `GPWP-85`, `GPWP-87`, and `GPWP-103` and enforce non-root `USER` + `HEALTHCHECK`. |
+| `AUDIT-README` | `README.md` coverage | **PASS** | `27` `README.md` files found across the monorepo (root `README.md` has 82 non-empty lines), merged via PR #1 / `GPWP-36`. |
 
 ## 2. DB Backup & Restore Verification
 
@@ -25,7 +25,7 @@ Executed via `node infra/ops/monorepo-audit.mjs .` (`Summary: 2/3 passed, 1 find
 
 | Platform | Artifact / Target | Status | Blocker / Dependency |
 | --- | --- | --- | --- |
-| **Web** | React 19 Shell + Astro 5 Public QR | **BLOCKED** | Pending `GPWP-71`, `GPWP-72` (scaffold) and `GPWP-102` (QA EC2 + ALB). |
+| **Web (Shell + MF)** | React 19 `shell` + `@espacio/mf-catalog` (`GPWP-72`, PR #23) + Astro 5 `public-qr` (`GPWP-71`) | **PARTIAL PASS (Local)** | `pnpm install --frozen-lockfile` (87 pkgs), `pnpm typecheck` (`2/2`), `pnpm build` (`2/2`, `dist/remoteEntry.js` generated), and preview HTTP smoke (`localhost:5000` & `localhost:5001/remoteEntry.js` HTTP 200) passed. Full QA smoke pending `GPWP-71` (Astro 5) & `GPWP-102` (QA EC2 + ALB). |
 | **Mobile (APK)** | Android APK build | **BLOCKED** | Pending `GPWP-101` (`[FE-14] Cross-Platform Builds APK + .exe`). |
 | **Desktop (.exe)** | Windows Desktop build | **BLOCKED** | Pending `GPWP-101` (`[FE-14] Cross-Platform Builds APK + .exe`). |
 
