@@ -38,7 +38,7 @@ export const REPO_RULES = [
     id: "OWASP-QA-01-SQLI",
     category: "Injection",
     description: "No raw string-interpolated SQL statements in JS/TS/Java sources",
-    pattern: /\b(?:SELECT|INSERT|UPDATE|DELETE)\b[^;\n]*\$\{[^}]+\}/i,
+    pattern: /(?<!\.)\b(?:SELECT\b[^;\n]*\bFROM\b|INSERT\s+INTO\b|UPDATE\s+[A-Za-z_"`\[]+\s+SET\b|DELETE\s+FROM\b)[^;\n]*\$\{[^}]+\}/i,
   },
 ];
 

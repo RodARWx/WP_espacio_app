@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isBlockedIpOrHost, validateOutboundUrl, safeFetch } from "./ssrf-allowlist.mjs";
-import { runRepoChecks } from "./owasp-baseline-check.mjs";
+import { runRepoChecks, REPO_RULES } from "./owasp-baseline-check.mjs";
 
 const ALLOWED_HOSTS = ["api.stripe.com", "auth-qa.espacio.uce.edu.ec"];
 const METADATA_IP = ["169", "254", "169", "254"].join(".");
@@ -47,4 +47,17 @@ test("repo baseline check passes with GPWP-98 SSRF and CI gate files", () => {
   for (const finding of findings) {
     assert.equal(finding.status, "PASS", `${finding.id} failed: ${finding.detail}`);
   }
+});
+
+test("OWASP-QA-01-SQLI ignores JS method calls like verifier.update but blocks interpolated SQL", () => {
+  const sqliRule = REPO_RULES.find((rule) => rule.id === "OWASP-QA-01-SQLI");
+  assert.ok(sqliRule);
+  const interp = (name) => ["$", "{", name, "}"].join("");
+  const tpl = (before, varName, after = "") => [before, interp(varName), after].join("");
+
+  assert.equal(sqliRule.pattern.test(tpl("verifier.update(`", "headerB64", ".token`);")), false);
+  assert.equal(sqliRule.pattern.test(tpl("const q = `SELECT * FROM users WHERE id = ", "userId", "`;")), true);
+  assert.equal(sqliRule.pattern.test(tpl("const q = `INSERT INTO bookings VALUES (", "bookingId", ")`;")), true);
+  assert.equal(sqliRule.pattern.test(tpl("const q = `UPDATE users SET role = ", "role", "`;")), true);
+  assert.equal(sqliRule.pattern.test(tpl("const q = `DELETE FROM sessions WHERE id = ", "sessionId", "`;")), true);
 });
