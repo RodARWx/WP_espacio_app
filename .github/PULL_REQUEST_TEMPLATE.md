@@ -20,6 +20,18 @@
 - [ ] **ODD:** Structured JSON logs, `X-Correlation-ID` propagation, and Sentry instrumentation preserved.
 - [ ] Unit / Functional / E2E tests added or updated and passing locally.
 
+## SOLID Principles Checklist
+- [ ] SRP: Justification:
+- [ ] OCP: Justification:
+- [ ] LSP: Justification:
+- [ ] ISP: Justification:
+- [ ] DIP: Justification:
+
+## Evidence
+- Confluence page:
+- PR / test log:
+- Requirement IDs covered:
+
 ## Dual Approval Gate (`GPWP-56`)
 - [ ] **Software Architect Approval**
 - [ ] **QA / Tech Lead Approval**
