@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 
 interface RemoteErrorBoundaryProps {
   remoteName: string;
@@ -41,8 +42,9 @@ export class RemoteErrorBoundary extends Component<
           style={{
             padding: "1.25rem",
             borderRadius: "0.75rem",
-            border: "1px solid #f59e0b",
-            backgroundColor: "#fffbeb",
+            border: `1px solid ${ESPACIO_THEME_TOKENS.warning}`,
+            backgroundColor: ESPACIO_THEME_TOKENS.warningSurface,
+            color: ESPACIO_THEME_TOKENS.text,
           }}
         >
           <h3>Remote unavailable: {this.props.remoteName}</h3>
