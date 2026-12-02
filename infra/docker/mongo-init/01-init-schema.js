@@ -60,10 +60,10 @@ const spatialSheetsValidator = {
           required: ["name", "length", "width", "height", "usableArea"],
           properties: {
             name: { bsonType: "string", minLength: 1 },
-            length: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 },
-            width: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 },
-            height: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 },
-            usableArea: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 }
+            length: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true },
+            width: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true },
+            height: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true },
+            usableArea: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true }
           }
         }
       },
@@ -71,8 +71,8 @@ const spatialSheetsValidator = {
         bsonType: "object",
         required: ["mainDoorWidth", "mainDoorHeight", "floorLevel", "hasElevator"],
         properties: {
-          mainDoorWidth: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 },
-          mainDoorHeight: { bsonType: ["double", "int", "decimal"], exclusiveMinimum: 0 },
+          mainDoorWidth: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true },
+          mainDoorHeight: { bsonType: ["double", "int", "decimal"], minimum: 0, exclusiveMinimum: true },
           windowWidth: { bsonType: ["double", "int", "decimal"], minimum: 0 },
           windowHeight: { bsonType: ["double", "int", "decimal"], minimum: 0 },
           floorLevel: { bsonType: "int" },
