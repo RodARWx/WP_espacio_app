@@ -40,3 +40,6 @@ pnpm-debug.log*
 apps/mobile/android/app/build/
 apps/mobile/ios/App/Pods/
 apps/desktop/release/
+
+# Storybook static output
+storybook-static/

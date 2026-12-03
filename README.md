@@ -103,3 +103,42 @@ pnpm run build
 
 - **Shared Postman Workspace:** [ESPACIO Phase 2 API](https://www.postman.com/fslincango-2278341/espacio-phase-2-api)
 - **Postman Collection & Environments:** [`packages/contracts/postman/`](packages/contracts/postman/README.md) (`espacio-phase2.postman_collection.json`, `LOCAL.postman_environment.json`, `QA.postman_environment.json`)
+
+---
+
+## Local Execution Runbook (`GPWP-99 / GOV-03`)
+
+Run all commands from the repository root on Windows PowerShell unless noted otherwise.
+
+| Component | Command | Purpose |
+| --- | --- | --- |
+| Backend | `mvn -f apps/backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local` | Start the Spring Boot API with the local profile. Health check: `http://localhost:8080/actuator/health`. |
+| Web (Shell) | `pnpm --filter @espacio/shell run dev -- --host 0.0.0.0` | Start the React Microfrontend Host Shell. |
+| Storybook (`@espacio/ui`) | `pnpm --filter @espacio/ui run storybook` | Serve the Atomic Design component documentation on `http://localhost:6006`. |
+| Capacitor | `pnpm --filter @espacio/mobile run build && npx cap sync android && npx cap run android` | Build web assets and run the Android APK against the QA API base URL. |
+| Electron | `pnpm --filter @espacio/desktop run build && pnpm --filter @espacio/desktop run electron:dev` | Build `dist/` and run the Desktop executable (`.exe`) against QA. |
+| Docker Compose | `docker compose -f infra/docker/docker-compose.local.yml up -d --build` | Start the full local stack (MySQL 8.4, MongoDB, Redis, Qdrant, Keycloak, n8n). |
+
+---
+
+## Storybook & Atomic Design (`GPWP-100 / UIUX-11`)
+
+Storybook is configured inside `packages/ui/` (`@espacio/ui`) with `@storybook/react-vite` and integrated into the `pnpm` workspace. Build it with:
+
+```powershell
+pnpm install
+pnpm --filter @espacio/ui run build-storybook
+```
+
+Component structure:
+
+```text
+packages/ui/src/
+  components/
+    atoms/       Button, Input, Select, Card, Badge
+    molecules/   NavBar, Modal, Toast
+    organisms/   ComponentGallery
+  tokens/espacio-tokens.css
+```
+
+All eight generic components (`Button`, `Input`, `Select`, `Card`, `Badge`, `NavBar`, `Modal`, `Toast`) are documented with variants (Default, Hover, Focus, Disabled, Error where applicable) and consume the ESPACIO Tokens defined in `packages/ui/src/tokens/espacio-tokens.css` (`primary/500` `#2563EB`, `primary/600` `#1D4ED8`, neutral scale, Inter typography, 4 px spacing grid, and radius scale).
