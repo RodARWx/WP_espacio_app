@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
+import { Phase2FormsView } from "./views/Phase2FormsView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
@@ -51,6 +52,7 @@ export function App() {
       </header>
 
       <WorkspaceOverviewView repository={workspaceRepository} />
+      <Phase2FormsView />
 
       <main>
         <Routes>
