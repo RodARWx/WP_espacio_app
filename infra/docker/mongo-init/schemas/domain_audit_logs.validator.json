@@ -1,0 +1,19 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": ["aggregateType", "aggregateId", "eventType", "actorId", "occurredAt"],
+    "properties": {
+      "aggregateType": {
+        "enum": ["Property", "VisitRequest", "EscrowAccount", "TimeSlot"]
+      },
+      "aggregateId": { "bsonType": "string", "minLength": 1 },
+      "eventType": { "bsonType": "string", "minLength": 1 },
+      "actorId": {
+        "bsonType": "string",
+        "description": "Opaque Keycloak subject UUID (zero plaintext PII)"
+      },
+      "occurredAt": { "bsonType": "date" },
+      "metadata": { "bsonType": "object" }
+    }
+  }
+}
