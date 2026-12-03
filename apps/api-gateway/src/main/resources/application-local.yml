@@ -1,0 +1,7 @@
+espacio:
+  gateway:
+    cors:
+      allowed-origins:
+        - "http://localhost:5173"
+        - "capacitor://localhost"
+        - "app://-"
