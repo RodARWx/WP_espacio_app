@@ -14,7 +14,7 @@ export function buildMysqlBackupRestorePlan(cfg) {
   return {
     backupCmd: [
       "docker",
-      ["exec", cfg.container, "sh", "-c", `mysqldump -u "${cfg.user}" -p"$MYSQL_PASSWORD" "${cfg.database}" > "${cfg.backupFile}"`],
+      ["exec", cfg.container, "sh", "-c", `mysqldump --no-tablespaces -u "${cfg.user}" -p"$MYSQL_PASSWORD" "${cfg.database}" > "${cfg.backupFile}"`],
     ],
     restoreCmd: [
       "docker",

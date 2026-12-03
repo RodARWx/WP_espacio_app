@@ -16,15 +16,16 @@ Executed via `node infra/ops/monorepo-audit.mjs .` (2/3 passed, 1 finding) and `
 
 ## 2. DB Backup & Restore Verification
 
-- **Automation Script:** `infra/ops/db-backup-restore-verify.mjs`
-- **Verification Command (dry-run):** `node infra/ops/db-backup-restore-verify.mjs --dry-run`
-- **Live Execution Status:** **PENDING (`GPWP-102` / `GPWP-27` not yet merged/running in QA)** — Docker CLI (`29.6.1`) is available, and the `mysqldump` -> `mysql` -> `SHOW TABLES` verification plan is unit-tested (`infra/ops/db-backup-restore-verify.test.mjs`, 3/3 passed). Live execution against `espacio-mysql` is scheduled as soon as `GPWP-27` and `GPWP-102` (AWS QA DB backups) are live.
+- **Automation Script:** `infra/ops/db-backup-restore-verify.mjs` (unit tests in `infra/ops/db-backup-restore-verify.test.mjs`, 3/3 passed)
+- **Verification Command (live):** `node infra/ops/db-backup-restore-verify.mjs` (dry-run: `--dry-run`)
+- **Finding & Fix During Live Test:** MySQL 8.4 denied `mysqldump` for non-root `espacio_user` without global `PROCESS` privilege (`Access denied... when trying to dump tablespaces`). Added `--no-tablespaces` to `mysqldump` in `infra/ops/db-backup-restore-verify.mjs` to preserve least-privilege DB access.
+- **Live Execution Status:** **PASS (Local Docker `mysql:8.4` via `GPWP-27`)** — Executed against `espacio-mysql` (`infra/docker/docker-compose.local.yml`, database `espacio_db`, test table `qa_backup_probe`): created `/tmp/espacio_qa_backup.sql` (`2.0K`), restored cleanly, and output `[PASS] BACKUP-RESTORE-MYSQL: MySQL backup/restore verified for 'espacio_db': table count remained 1.` (`EXIT_CODE=0`). AWS QA automated backup verification remains pending `GPWP-102`.
 
 ## 3. QA Smoke Test Matrix (Web + APK + Desktop)
 
 | Platform | Artifact / Target | Status | Blocker / Dependency |
 | --- | --- | --- | --- |
-| **Web** | React 19 Shell (`GPWP-72` merged) + Astro 5 Public QR (`GPWP-71`) | **BLOCKED** | Pending `GPWP-71` (PR #24) and `GPWP-102` (PR #32 QA EC2 + ALB). |
+| **Web (Shell + MF)** | React 19 `shell` + `@espacio/mf-catalog` (`GPWP-72`, PR #23) + Astro 5 `public-qr` (`GPWP-71`) | **PARTIAL PASS (Local)** | `pnpm install --frozen-lockfile` (87 pkgs), `pnpm typecheck` (`2/2`), `pnpm build` (`2/2`, `dist/remoteEntry.js` generated), and preview HTTP smoke (`localhost:5000` & `localhost:5001/remoteEntry.js` HTTP 200) passed. Full QA smoke pending `GPWP-71` (PR #24) & `GPWP-102` (PR #32 QA EC2 + ALB). |
 | **Mobile (APK)** | Android APK build | **BLOCKED** | Pending `GPWP-101` (PR #34 `[FE-14] Cross-Platform Builds APK + .exe`). |
 | **Desktop (.exe)** | Windows Desktop build | **BLOCKED** | Pending `GPWP-101` (PR #34 `[FE-14] Cross-Platform Builds APK + .exe`). |
 
