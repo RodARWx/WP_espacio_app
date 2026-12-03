@@ -23,4 +23,5 @@ Canonical documentation is maintained in Confluence:
 | ADR-016 | Next.js Optional Hybrid Rendering Strategy (SSG, ISR, SSR, CSR) | Accepted (Optional) | GPWP-41 |
 | ADR-017 | Edge Security, API Gateway, Load Balancing, High Availability & ODD Telemetry (QA & PROD) | Accepted | GPWP-41 |
 | ADR-018 | Monorepo Workspace Boundaries (Turborepo + pnpm + Maven) | Accepted | GPWP-80 |
+| ADR-019 | React 19 + Vite Module Federation Host/Remote Contract | Accepted | GPWP-70 |
 | ADR-020 | Frontend MVVM + SOLID Architecture Mapping & UI Token Consumption | Accepted | GPWP-73 |
