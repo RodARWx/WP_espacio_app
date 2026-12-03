@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { InMemoryQrListingRepository } from "../../adapters/inMemoryQrListingRepository";
+import { resolvePublicQrRoute } from "../../services/resolvePublicQrRoute";
+
+export const prerender = false;
+
+const repository = new InMemoryQrListingRepository();
+const result = await resolvePublicQrRoute(Astro.params.code, repository);
+Astro.response.status = result.status;
+---
+
+<BaseLayout
+  title={
+    result.status === 200
+      ? `${result.listing.title} (${result.listing.code}) — ESPACIO`
+      : `QR Not Found (${result.code}) — ESPACIO`
+  }
+>
+  {
+    result.status === 200 ? (
+      <article
+        data-testid="qr-listing-sheet"
+        style="background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
+      >
+        <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--espacio-accent); text-transform: uppercase; letter-spacing: 0.05em;">
+              QR Code: {result.listing.code}
+            </span>
+            <h1 style="margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);">
+              {result.listing.title}
+            </h1>
+            <p style="margin: 0; color: var(--espacio-muted);">
+              {result.listing.address} &bull; {result.listing.city}
+            </p>
+          </div>
+          <div style="text-align: right;">
+            <span style="font-size: 0.75rem; color: var(--espacio-muted); display: block;">
+              Monthly Rate
+            </span>
+            <strong style="font-size: 1.5rem; color: var(--espacio-primary);">
+              ${result.listing.monthlyRentUsd} USD/mo
+            </strong>
+          </div>
+        </div>
+
+        <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin: 1.5rem 0; padding: 1rem; background: var(--espacio-bg); border-radius: 0.5rem;">
+          <div>
+            <dt style="font-size: 0.75rem; color: var(--espacio-muted);">Usable Area</dt>
+            <dd style="margin: 0.25rem 0 0; font-weight: 700;">{result.listing.usableAreaSqm} m&sup2;</dd>
+          </div>
+          <div>
+            <dt style="font-size: 0.75rem; color: var(--espacio-muted);">Clear Height</dt>
+            <dd style="margin: 0.25rem 0 0; font-weight: 700;">{result.listing.clearHeightM} m</dd>
+          </div>
+          <div>
+            <dt style="font-size: 0.75rem; color: var(--espacio-muted);">Access Width</dt>
+            <dd style="margin: 0.25rem 0 0; font-weight: 700;">{result.listing.accessWidthM} m</dd>
+          </div>
+          <div>
+            <dt style="font-size: 0.75rem; color: var(--espacio-muted);">Verified Date</dt>
+            <dd style="margin: 0.25rem 0 0; font-weight: 700;">{result.listing.verifiedAt}</dd>
+          </div>
+        </dl>
+
+        <h2 style="font-size: 1rem; color: var(--espacio-primary);">Technical Highlights</h2>
+        <ul>
+          {result.listing.highlights.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+
+        <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <a
+            href={`/booking?code=${encodeURIComponent(result.listing.code)}`}
+            style="background: var(--espacio-primary); color: #ffffff; padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;"
+          >
+            Schedule Verified Visit
+          </a>
+          <a
+            href="/"
+            style="border: 1px solid var(--espacio-border); color: var(--espacio-primary); padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;"
+          >
+            Back to Directory
+          </a>
+        </div>
+      </article>
+    ) : (
+      <section
+        data-testid="qr-not-found"
+        role="alert"
+        style="background: var(--espacio-surface); border: 1px solid #fca5a5; border-radius: 0.75rem; padding: 2rem;"
+      >
+        <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;">
+          HTTP 404 &bull; Invalid or Expired QR
+        </span>
+        <h1 style="margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);">
+          {result.errorTitle}
+        </h1>
+        <p style="color: var(--espacio-muted);">
+          {result.errorMessage}
+        </p>
+        <p style="font-size: 0.875rem; color: var(--espacio-muted);">
+          Scanned reference: <code>{result.code}</code>
+        </p>
+        <a
+          href="/"
+          style="display: inline-block; margin-top: 1rem; background: var(--espacio-primary); color: #ffffff; padding: 0.65rem 1.15rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;"
+        >
+          Return to ESPACIO Directory
+        </a>
+      </section>
+    )
+  }
+</BaseLayout>
