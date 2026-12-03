@@ -1,18 +1,18 @@
 # Monorepo Docker Audit, Backup Restore & QA Smoke Report (OPS-12 / GPWP-104)
 
 - **Jira Ticket:** [GPWP-104](https://sistemas-uce.atlassian.net/browse/GPWP-104) (`OPS-12`)
-- **Audit Date:** 2026-12-01
-- **Target Branch Audited:** `develop` (plus cross-branch scan across all 14 `origin/*` branches)
+- **Audit Date:** 2026-12-03
+- **Target Branch Audited:** `develop` (updated with merged PRs through `#26` + cross-branch scan of open PRs)
 
 ## 1. Monorepo Audit Findings (`Dockerfile`, `.gitignore`, `README.md`)
 
-Executed via `node infra/ops/monorepo-audit.mjs .`:
+Executed via `node infra/ops/monorepo-audit.mjs .` (2/3 passed, 1 finding) and `node infra/security/owasp-baseline-check.mjs --mode repo --path .` (4/4 passed across 149 files):
 
 | Check ID | Scope | Status | Findings & Required Action |
 | --- | --- | --- | --- |
-| `AUDIT-GITIGNORE` | Root `.gitignore` | **FINDING (Missing on `develop`)** | Root `.gitignore` does not exist on `develop`, `main`, or `qa` yet. Complete `.gitignore` (ignoring `node_modules/`, `dist/`, `target/`, `.env`, `*.pem`, `*.key`) exists on `feature/GPWP-36-monorepo-structure` (PR #1) and `feature/GPWP-100-storybook-and-runbook` (PR #10). **Action:** Merge PR #1 into `develop`. |
-| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles)** | 0 `Dockerfile`s exist in any branch (`GPWP-85`, `GPWP-87`, and `GPWP-103` are still in *To Do*). Two `docker-compose` files exist: `infra/docker/docker-compose.local.yml` (`GPWP-27`, PR #2 — env-injected secrets, named volumes, healthchecks) and `infra/keycloak/docker-compose.keycloak-qa.yml` (`GPWP-91`, PR #6). **Action:** Complete `GPWP-85`, `GPWP-87`, and `GPWP-103` and enforce non-root `USER` + `HEALTHCHECK`. |
-| `AUDIT-README` | `README.md` coverage | **FINDING (Minimal on `develop`)** | `develop` only contains a 2-line root `README.md`. 25+ module `README.md` files exist on `feature/GPWP-36-monorepo-structure` (PR #1). **Action:** Merge PR #1 into `develop`. |
+| `AUDIT-GITIGNORE` | Root `.gitignore` | **PASS** | Root `.gitignore` is now merged on `develop` and covers all 7 required patterns (`node_modules/`, `dist/`, `target/`, `.env`, `!.env.example`, `*.pem`, `*.key`). |
+| `AUDIT-DOCKER` | `Dockerfile` & Compose | **FINDING (0 Dockerfiles on `develop`)** | 0 `Dockerfile`s are merged on `develop` yet (`GPWP-85` PR #27 and `GPWP-87` PR #28 are still open). Two `docker-compose` files are merged: `infra/docker/docker-compose.local.yml` and `infra/keycloak/docker-compose.keycloak-qa.yml`. **Action:** Merge PR #27 and PR #28, then re-run `monorepo-audit.mjs` to verify non-root `USER` and `HEALTHCHECK`. |
+| `AUDIT-README` | `README.md` coverage | **PASS** | Found 31 `README.md` files across the monorepo (`apps/`, `packages/`, `infra/`, `docs/`); root `README.md` has 82 non-empty lines. |
 
 ## 2. DB Backup & Restore Verification
 
@@ -24,9 +24,9 @@ Executed via `node infra/ops/monorepo-audit.mjs .`:
 
 | Platform | Artifact / Target | Status | Blocker / Dependency |
 | --- | --- | --- | --- |
-| **Web** | React 19 Shell + Astro 5 Public QR | **BLOCKED** | Pending `GPWP-71`, `GPWP-72` (scaffold) and `GPWP-102` (QA EC2 + ALB). |
-| **Mobile (APK)** | Android APK build | **BLOCKED** | Pending `GPWP-101` (`[FE-14] Cross-Platform Builds APK + .exe`). |
-| **Desktop (.exe)** | Windows Desktop build | **BLOCKED** | Pending `GPWP-101` (`[FE-14] Cross-Platform Builds APK + .exe`). |
+| **Web** | React 19 Shell (`GPWP-72` merged) + Astro 5 Public QR (`GPWP-71`) | **BLOCKED** | Pending `GPWP-71` (PR #24) and `GPWP-102` (PR #32 QA EC2 + ALB). |
+| **Mobile (APK)** | Android APK build | **BLOCKED** | Pending `GPWP-101` (PR #34 `[FE-14] Cross-Platform Builds APK + .exe`). |
+| **Desktop (.exe)** | Windows Desktop build | **BLOCKED** | Pending `GPWP-101` (PR #34 `[FE-14] Cross-Platform Builds APK + .exe`). |
 
 ## 4. SOLID Justification (PR Checklist)
 
