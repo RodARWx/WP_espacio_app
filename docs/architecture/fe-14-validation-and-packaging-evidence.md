@@ -35,7 +35,8 @@
 2. **Android Wrapper (`apps/mobile` — Capacitor 6):**
    - `capacitor.config.ts` configured with `appId: "ec.edu.uce.espacio.qa"`, `appName: "ESPACIO QA"`, `webDir: "../shell/dist"`, and `allowNavigation: ["qa.espacio.app", "qa-api.espacio.app"]`.
    - Executed `npx cap add android && npx cap sync android` — native Android Gradle project generated and synced with `apps/shell/dist`.
-   - Note: Local Windows host has OpenJDK 17 (`17.0.20.1`) without Android SDK (`ANDROID_HOME` unset); APK compilation runs via `./gradlew assembleDebug` in Android Studio or CI with `setup-android`.
+   - Executed `.\gradlew.bat assembleDebug` in `apps/mobile/android` (Android SDK 34, OpenJDK 17.0.20.1).
+   - **Output:** `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk` (`4,001,480` bytes, `BUILD SUCCESSFUL`).
 3. **Desktop Wrapper (`apps/desktop` — Electron 33):**
    - `electron/main.cjs` loads `dist/index.html` with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, targeting `ESPACIO_API_BASE_URL` (`https://qa-api.espacio.app`).
    - Executed `pnpm --filter @espacio/desktop build:exe` (`node scripts/copy-dist.mjs && electron-builder --win dir --x64`).
