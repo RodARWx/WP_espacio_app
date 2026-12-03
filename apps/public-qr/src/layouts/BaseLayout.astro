@@ -1,0 +1,94 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = "ESPACIO verified street-QR property specification sheet",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <style>
+      :root {
+        --espacio-primary: #17324d;
+        --espacio-accent: #20a69a;
+        --espacio-billing: #e67e22;
+        --espacio-surface: #ffffff;
+        --espacio-bg: #f5f7fa;
+        --espacio-border: #cbd5e1;
+        --espacio-text: #1e242b;
+        --espacio-muted: #475569;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        background-color: var(--espacio-bg);
+        color: var(--espacio-text);
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background-color: var(--espacio-primary);
+        color: #ffffff;
+        border-bottom: 3px solid var(--espacio-accent);
+        padding: 1rem 1.5rem;
+      }
+
+      .topbar-inner {
+        max-width: 56rem;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 1.125rem;
+        letter-spacing: 0.04em;
+        color: #ffffff;
+        text-decoration: none;
+      }
+
+      .badge {
+        background-color: var(--espacio-accent);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.25rem 0.65rem;
+        border-radius: 9999px;
+      }
+
+      main {
+        max-width: 56rem;
+        margin: 2rem auto;
+        padding: 0 1.25rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">ESPACIO</a>
+        <span class="badge">Verified Street QR</span>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
