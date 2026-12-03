@@ -83,6 +83,19 @@ pnpm run lint
 pnpm run test
 pnpm run build
 ```
+### Workspace Commands (`pnpm` + `Turborepo`)
+
+| Command | Scope | Description |
+| :--- | :--- | :--- |
+| `pnpm install` | All JS/TS workspaces | Installs dependencies across `apps/*` and `packages/*` using `pnpm-workspace.yaml`. |
+| `pnpm turbo run lint build` | JS/TS + Wasm | Runs `lint` and `build` in topological order (`^build`), reusing cached `outputs` (`dist/**`, `.next/**`, `pkg/**`, `build/**`). |
+| `pnpm turbo run test` | JS/TS + Wasm | Runs unit tests and caches `coverage/**` outputs. |
+| `pnpm turbo run typecheck` | JS/TS | Runs TypeScript type-checking across workspaces. |
+| `pnpm run dev` | Persistent | Starts local development servers without caching (`cache: false`). |
+| `pnpm run codegen:api` | `@espacio/api-client` | Regenerates typed OpenAPI client from `packages/contracts`. |
+| `pnpm run wasm:build` | `@espacio/wasm-spatial` | Compiles Rust spatial/QR module to WebAssembly (`.wasm`). |
+| `pnpm run backend:test` / `gateway:test` | Java 21 (Maven) | Runs Maven tests for `apps/backend` and `apps/api-gateway`. |
+| `pnpm run infra:up` / `infra:down` | Docker Compose | Starts or stops local DBs and infrastructure containers. |
 
 ---
 
@@ -90,4 +103,3 @@ pnpm run build
 
 - **Shared Postman Workspace:** [ESPACIO Phase 2 API](https://www.postman.com/fslincango-2278341/espacio-phase-2-api)
 - **Postman Collection & Environments:** [`packages/contracts/postman/`](packages/contracts/postman/README.md) (`espacio-phase2.postman_collection.json`, `LOCAL.postman_environment.json`, `QA.postman_environment.json`)
-
