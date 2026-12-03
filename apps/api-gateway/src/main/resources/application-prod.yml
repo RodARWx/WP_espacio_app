@@ -1,0 +1,6 @@
+espacio:
+  gateway:
+    cors:
+      allowed-origins:
+        - "https://espacio.app"
+        - "https://app.espacio.app"

@@ -6,12 +6,14 @@ node_modules/
 dist/
 build/
 target/
+**/target/
 out/
 .next/
 .astro/
 .turbo/
 pkg/
 coverage/
+.mvn/timing.properties
 
 # Environment & secrets (OWASP A02/A05 — never commit secrets)
 .env
@@ -38,3 +40,6 @@ pnpm-debug.log*
 apps/mobile/android/app/build/
 apps/mobile/ios/App/Pods/
 apps/desktop/release/
+
+# Storybook static output
+storybook-static/
