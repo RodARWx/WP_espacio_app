@@ -138,7 +138,7 @@ db.spatial_sheets.find({ propertyId: "<property-id>" }).sort({ updatedAt: -1 }).
 - **QA API down:** switch to local Docker compose + Postman LOCAL environment.
 - **PROD access restricted:** show QA evidence and PROD protection screenshot/policy (expected for security).
 - **DB client fails:** use pre-captured SQL/Mongo query outputs with timestamp.
-- **TanStack Query FE-15 not merged yet:** demo FE-17.1 (Zod+RHF+mock adapter) and show BA-11/FE-17.2 design + tests.
+- **TanStack Query FE-15 not merged yet:** demo FE-17 Phase A (GPWP-118: Zod+RHF+mock adapter) and show BA-11/FE-17 Phase B design + tests.
 - **Time shortage:** prioritize AC-02, AC-05, AC-06, AC-08, AC-09.
 
 ## 6. Evidence Capture Checklist

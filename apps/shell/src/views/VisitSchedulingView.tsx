@@ -56,7 +56,7 @@ function getTomorrowDate(): string {
 }
 
 /**
- * Visit Scheduling form view (FE-17.1).
+ * Visit Scheduling form view (FE-17 Phase A, GPWP-118).
  *
  * Renders the React Hook Form + Zod validated form for scheduling a visit
  * against an existing property. The component delegates submission state to
@@ -64,7 +64,7 @@ function getTomorrowDate(): string {
  *
  * Notes:
  * - `main.tsx` / app wiring is intentionally not changed in Phase A.
- * - TanStack Query offline mutation integration will be added in FE-17.2.
+ * - TanStack Query offline mutation integration will be added in FE-17 Phase B (GPWP-118).
  *
  * @param props - Component props.
  * @returns Visit scheduling section UI.
@@ -123,7 +123,7 @@ export function VisitSchedulingView({
         marginBottom: "1.5rem",
       }}
     >
-      <h2 style={{ marginTop: 0, color: vm.tokens.primary }}>Schedule Visit (FE-17.1)</h2>
+      <h2 style={{ marginTop: 0, color: vm.tokens.primary }}>Schedule Visit (FE-17 Phase A)</h2>
       <p style={{ color: vm.tokens.muted, marginTop: 0 }}>
         Book a verified visit for an existing property. Fields marked with * are required.
       </p>

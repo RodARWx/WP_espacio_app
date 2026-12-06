@@ -24,7 +24,7 @@ const timeSlotSchema = z.enum(VISIT_TIME_SLOTS, {
 });
 
 /**
- * Zod schema for the E2E Visit Scheduling flow (FE-17.1).
+ * Zod schema for the E2E Visit Scheduling flow (FE-17 Phase A, GPWP-118).
  *
  * The form schedules a visit against an existing property selected by
  * `propertyId` (free-text property input is intentionally not allowed).

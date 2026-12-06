@@ -13,7 +13,7 @@ Define verifiable end-to-end (E2E) acceptance criteria for the Sprint 3 demo flo
 In scope:
 - Public/property discovery and visit scheduling flow.
 - Frontend form validation (Zod + React Hook Form).
-- Offline-first mutation behavior (TanStack Query) once FE-15/FE-17.2 is integrated.
+- Offline-first mutation behavior (TanStack Query) once FE-15/FE-17 (GPWP-118 Phase B) is integrated.
 - API/DB behavior: Redis visit lock (10 minutes), audit fields, soft-delete.
 - Security controls: JWT (Keycloak), strict CORS, Swagger protected in PROD.
 - Operational evidence: `docker logs` and `docker stats` on EC2.
@@ -35,7 +35,7 @@ Out of scope:
 ## 4. Global Entry Criteria
 - [ ] FE-15 merged (Zustand + TanStack Query base/persistence).
 - [ ] FE-16 merged (Shell connected to live API Gateway QA/PROD).
-- [ ] FE-17.1/17.2 merged (Visit form + offline sync).
+- [ ] FE-17 merged (GPWP-118: visit form + offline sync).
 - [ ] BE-20 merged (audit + soft-delete fields in MySQL/Mongo).
 - [ ] BE-21 merged (live CRUD endpoints for properties and visits).
 - [ ] BE-22 merged (JWT, strict CORS, Swagger protected in PROD).

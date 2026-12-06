@@ -39,7 +39,7 @@ export interface VisitSchedulingViewModel {
 }
 
 /**
- * MVVM ViewModel hook for the Visit Scheduling form (FE-17.1).
+ * MVVM ViewModel hook for the Visit Scheduling form (FE-17 Phase A, GPWP-118).
  *
  * Responsibilities:
  * - Hold local UI state (status/result/error).

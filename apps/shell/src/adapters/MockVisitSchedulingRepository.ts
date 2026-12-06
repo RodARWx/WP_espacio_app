@@ -5,7 +5,7 @@ import type {
 } from "../ports/VisitSchedulingRepository";
 
 /**
- * Temporary in-memory mock adapter for FE-17.1.
+ * Temporary in-memory mock adapter for FE-17 Phase A (GPWP-118).
  *
  * It simulates the expected `POST /api/v1/visits` contract so the UI and
  * unit tests can run before BE-21/FE-16 integration.
