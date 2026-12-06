@@ -7,6 +7,35 @@
   },
   "item": [
     {
+      "name": "Health & Observability",
+      "item": [
+        {
+          "name": "[GET] /actuator/health - healthCheck",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": "Verify gateway/backend liveness across LOCAL, QA, and PROD environments."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Catalog & Spatial",
       "item": [
         {
@@ -1195,6 +1224,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-ID",
+                "value": "{{tenantId}}"
               }
             ],
             "url": {

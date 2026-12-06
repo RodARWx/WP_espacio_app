@@ -5,15 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.4.3</version>
-        <relativePath/>
+        <groupId>com.espacio</groupId>
+        <artifactId>espacio-backend</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <groupId>com.espacio</groupId>
     <artifactId>espacio-scheduling-lock</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
     <name>ESPACIO Scheduling :: Redis TimeSlot Lock</name>
     <description>Redis 10-minute atomic TimeSlot lock contract (SET NX EX 600) and concurrency verification (GPWP-79)</description>
 

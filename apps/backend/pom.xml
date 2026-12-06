@@ -21,6 +21,7 @@
     <modules>
         <module>domain</module>
         <module>application</module>
+        <module>scheduling-lock</module>
         <module>infrastructure</module>
     </modules>
 
@@ -45,6 +46,11 @@
             <dependency>
                 <groupId>com.espacio</groupId>
                 <artifactId>espacio-application</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.espacio</groupId>
+                <artifactId>espacio-scheduling-lock</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
