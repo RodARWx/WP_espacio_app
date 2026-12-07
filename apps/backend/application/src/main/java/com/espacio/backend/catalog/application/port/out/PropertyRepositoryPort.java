@@ -1,10 +1,16 @@
 package com.espacio.backend.catalog.application.port.out;
 
 import com.espacio.backend.catalog.domain.Property;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Outbound persistence port for Property aggregate.
+ * Physical DELETE is prohibited; soft-delete is performed via Property.softDelete and save().
+ */
 public interface PropertyRepositoryPort {
     Optional<Property> findById(UUID propertyId);
+    List<Property> findAllActive();
     Property save(Property property);
 }
