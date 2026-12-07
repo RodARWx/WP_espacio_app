@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
+import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
 import { Phase2FormsView } from "./views/Phase2FormsView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
@@ -51,6 +52,7 @@ export function App() {
         </nav>
       </header>
 
+      <NetworkSyncBanner />
       <WorkspaceOverviewView repository={workspaceRepository} />
       <Phase2FormsView />
 

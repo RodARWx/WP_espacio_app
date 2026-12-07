@@ -8,7 +8,10 @@ export class HttpWorkspaceRepository implements WorkspaceRepository {
   private readonly endpointUrl: string;
   private readonly fetchFn: typeof fetch;
 
-  constructor(endpointUrl = "/api/v1/workspace/summary", fetchFn: typeof fetch = fetch) {
+  constructor(
+    endpointUrl = "/api/v1/workspace/summary",
+    fetchFn: typeof fetch = (input, init) => fetch(input, init)
+  ) {
     this.endpointUrl = endpointUrl;
     this.fetchFn = fetchFn;
   }
