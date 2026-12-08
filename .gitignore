@@ -7,7 +7,7 @@ dist/
 build/
 target/
 **/target/
-out/
+/out/
 .next/
 .astro/
 .turbo/
