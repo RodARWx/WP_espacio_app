@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ESPACIO_THEME_TOKENS, type EspacioThemeTokens } from "@espacio/ui";
-import type { WorkspaceViewState } from "../models/workspace";
+import type { WorkspaceSummary, WorkspaceViewState } from "../models/workspace";
 import type { WorkspaceRepository } from "../ports/WorkspaceRepository";
 
 export interface WorkspaceViewModelResult extends WorkspaceViewState {
@@ -10,49 +11,32 @@ export interface WorkspaceViewModelResult extends WorkspaceViewState {
 
 /**
  * MVVM ViewModel hook depending strictly on the WorkspaceRepository port (DIP)
- * and consuming Figma design tokens exclusively through @espacio/ui.
+ * and backed by TanStack Query (Tier 3 offline-first server state).
  */
 export function useWorkspaceViewModel(
   repository: WorkspaceRepository
 ): WorkspaceViewModelResult {
-  const [state, setState] = useState<WorkspaceViewState>({
-    status: "loading",
-    data: null,
-    error: null,
+  const { data, error, isPending, isError, refetch } = useQuery<WorkspaceSummary, Error>({
+    queryKey: ["workspace", "summary"],
+    queryFn: () => repository.getSummary(),
+    networkMode: "offlineFirst",
   });
 
-  const loadSummary = useCallback(async () => {
-    setState((prev) => ({
-      ...prev,
-      status: "loading",
-      error: null,
-    }));
+  const reload = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
 
-    try {
-      const summary = await repository.getSummary();
-      setState({
-        status: "success",
-        data: summary,
-        error: null,
-      });
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Unable to load workspace summary";
-      setState({
-        status: "error",
-        data: null,
-        error: message,
-      });
-    }
-  }, [repository]);
-
-  useEffect(() => {
-    void loadSummary();
-  }, [loadSummary]);
+  const status: WorkspaceViewState["status"] = isPending
+    ? "loading"
+    : isError
+      ? "error"
+      : "success";
 
   return {
-    ...state,
+    status,
+    data: data ?? null,
+    error: isError ? (error?.message ?? "Unable to load workspace summary") : null,
     tokens: ESPACIO_THEME_TOKENS,
-    reload: loadSummary,
+    reload,
   };
 }

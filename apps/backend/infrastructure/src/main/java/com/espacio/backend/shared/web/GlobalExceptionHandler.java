@@ -30,6 +30,9 @@ public class GlobalExceptionHandler {
         if (errorCode != null && errorCode.endsWith("_NOT_FOUND")) {
             return HttpStatus.NOT_FOUND;
         }
+        if ("PROPERTY_DELETED".equals(errorCode) || "VISIT_DELETED".equals(errorCode)) {
+            return HttpStatus.GONE;
+        }
         if ("INV_03_SLOT_LOCKED".equals(errorCode)) {
             return HttpStatus.CONFLICT;
         }

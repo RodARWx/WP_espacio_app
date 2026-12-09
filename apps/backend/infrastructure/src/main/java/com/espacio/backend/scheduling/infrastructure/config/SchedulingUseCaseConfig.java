@@ -1,5 +1,6 @@
 package com.espacio.backend.scheduling.infrastructure.config;
 
+import com.espacio.backend.catalog.application.port.out.PropertyRepositoryPort;
 import com.espacio.backend.scheduling.application.port.out.TimeSlotRepositoryPort;
 import com.espacio.backend.scheduling.application.port.out.VisitLockPort;
 import com.espacio.backend.scheduling.application.port.out.VisitRequestRepositoryPort;
@@ -7,6 +8,7 @@ import com.espacio.backend.scheduling.application.service.SchedulingApplicationS
 import com.espacio.backend.scheduling.infrastructure.adapter.out.RedisVisitLockAdapter;
 import com.espacio.backend.scheduling.lock.RedisTimeSlotLockAdapter;
 import com.espacio.backend.scheduling.lock.TimeSlotLockPort;
+import com.espacio.backend.shared.application.port.out.DomainAuditLogPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -28,12 +30,16 @@ public class SchedulingUseCaseConfig {
     public SchedulingApplicationService schedulingApplicationService(
             TimeSlotRepositoryPort timeSlotRepositoryPort,
             VisitRequestRepositoryPort visitRequestRepositoryPort,
-            VisitLockPort visitLockPort
+            VisitLockPort visitLockPort,
+            PropertyRepositoryPort propertyRepositoryPort,
+            DomainAuditLogPort domainAuditLogPort
     ) {
         return new SchedulingApplicationService(
                 timeSlotRepositoryPort,
                 visitRequestRepositoryPort,
-                visitLockPort
+                visitLockPort,
+                propertyRepositoryPort,
+                domainAuditLogPort
         );
     }
 }
