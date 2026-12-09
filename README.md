@@ -99,6 +99,13 @@ pnpm run build
 
 ---
 
+## API Contracts & Postman Workspace (`GPWP-76`)
+
+- **Shared Postman Workspace:** [ESPACIO Phase 2 API](https://www.postman.com/fslincango-2278341/espacio-phase-2-api)
+- **Postman Collection & Environments:** [`packages/contracts/postman/`](packages/contracts/postman/README.md) (`espacio-phase2.postman_collection.json`, `LOCAL.postman_environment.json`, `QA.postman_environment.json`)
+
+---
+
 ## Local Execution Runbook (`GPWP-99 / GOV-03`)
 
 Run all commands from the repository root on Windows PowerShell unless noted otherwise.

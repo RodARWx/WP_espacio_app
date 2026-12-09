@@ -105,7 +105,15 @@ class CatalogPortsTest {
 
         @Override
         public Optional<Property> findById(UUID propertyId) {
-            return Optional.ofNullable(store.get(propertyId));
+            return Optional.ofNullable(store.get(propertyId))
+                    .filter(p -> !p.isDeleted());
+        }
+
+        @Override
+        public List<Property> findAllActive() {
+            return store.values().stream()
+                    .filter(p -> !p.isDeleted())
+                    .toList();
         }
 
         @Override

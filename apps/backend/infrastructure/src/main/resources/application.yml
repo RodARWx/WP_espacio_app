@@ -4,6 +4,15 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8443/realms/espacio-qa/protocol/openid-connect/certs}
+
+espacio:
+  security:
+    swagger-public: true
 
 server:
   port: ${SERVER_PORT:8080}
