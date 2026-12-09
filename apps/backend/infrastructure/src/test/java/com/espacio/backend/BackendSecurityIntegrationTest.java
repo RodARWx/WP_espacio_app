@@ -20,7 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "management.health.redis.enabled=false")
 @AutoConfigureMockMvc
 class BackendSecurityIntegrationTest {
 
