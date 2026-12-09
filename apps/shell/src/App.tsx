@@ -2,13 +2,17 @@ import React, { Suspense, lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
+import { AuthSessionBar } from "./components/AuthSessionBar";
 import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
+import { HttpCatalogRepository } from "./adapters/HttpCatalogRepository";
+import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { Phase2FormsView } from "./views/Phase2FormsView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
 const workspaceRepository = new HttpWorkspaceRepository();
+const catalogRepository = new HttpCatalogRepository();
 
 /**
  * Top-level Module Federation host shell routing to federated remote modules
@@ -53,7 +57,9 @@ export function App() {
       </header>
 
       <NetworkSyncBanner />
+      <AuthSessionBar />
       <WorkspaceOverviewView repository={workspaceRepository} />
+      <PropertyCatalogView repository={catalogRepository} />
       <Phase2FormsView />
 
       <main>
