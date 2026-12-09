@@ -28,11 +28,16 @@ function ensureCollectionWithValidator(name, validator) {
 const spatialSheetsValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["propertyId", "propertyKind", "location", "rooms", "accessSpecs", "updatedAt"],
+    required: ["propertyId", "userId", "propertyKind", "location", "rooms", "accessSpecs", "status", "createdAt", "updatedAt"],
     properties: {
       propertyId: {
         bsonType: "string",
         description: "UUID matching MySQL properties.space_id"
+      },
+      userId: {
+        bsonType: "string",
+        minLength: 1,
+        description: "Opaque Keycloak subject UUID of record creator (BE-20.2)"
       },
       propertyKind: {
         enum: ["COMMERCIAL_RETAIL", "RESIDENTIAL", "WAREHOUSE_STUDIO"],
@@ -93,7 +98,20 @@ const spatialSheetsValidator = {
           landingUrl: { bsonType: "string" }
         }
       },
-      updatedAt: { bsonType: "date" }
+      status: {
+        enum: ["ACTIVE", "DELETED"],
+        description: "Logical soft-delete status (physical DELETE prohibited)"
+      },
+      createdAt: { bsonType: "date" },
+      updatedAt: { bsonType: "date" },
+      updatedBy: {
+        bsonType: ["string", "null"],
+        description: "Opaque Keycloak subject UUID of last modifier"
+      },
+      deletedAt: {
+        bsonType: ["date", "null"],
+        description: "Logical soft-delete timestamp (null when active)"
+      }
     }
   }
 };
@@ -101,7 +119,7 @@ const spatialSheetsValidator = {
 const domainAuditLogsValidator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["aggregateType", "aggregateId", "eventType", "actorId", "occurredAt"],
+    required: ["aggregateType", "aggregateId", "eventType", "actorId", "userId", "status", "occurredAt", "createdAt", "updatedAt"],
     properties: {
       aggregateType: {
         enum: ["Property", "VisitRequest", "EscrowAccount", "TimeSlot"],
@@ -110,7 +128,16 @@ const domainAuditLogsValidator = {
       aggregateId: { bsonType: "string", minLength: 1 },
       eventType: { bsonType: "string", minLength: 1 },
       actorId: { bsonType: "string", description: "Opaque Keycloak subject UUID (zero plaintext PII)" },
+      userId: { bsonType: "string", minLength: 1, description: "Opaque Keycloak subject UUID of record creator" },
+      status: {
+        enum: ["ACTIVE", "DELETED"],
+        description: "Logical soft-delete status (physical DELETE prohibited)"
+      },
       occurredAt: { bsonType: "date" },
+      createdAt: { bsonType: "date" },
+      updatedAt: { bsonType: "date" },
+      updatedBy: { bsonType: ["string", "null"] },
+      deletedAt: { bsonType: ["date", "null"] },
       metadata: { bsonType: "object" }
     }
   }
@@ -124,6 +151,8 @@ targetDb.spatial_sheets.createIndex(
   { name: "idx_spatial_sheets_door_clearance" }
 );
 targetDb.spatial_sheets.createIndex({ propertyKind: 1 }, { name: "idx_spatial_sheets_kind" });
+targetDb.spatial_sheets.createIndex({ userId: 1, deletedAt: 1 }, { name: "idx_spatial_sheets_user_deleted" });
+targetDb.spatial_sheets.createIndex({ status: 1, deletedAt: 1 }, { name: "idx_spatial_sheets_status_deleted" });
 
 ensureCollectionWithValidator("domain_audit_logs", domainAuditLogsValidator);
 targetDb.domain_audit_logs.createIndex(
@@ -133,6 +162,10 @@ targetDb.domain_audit_logs.createIndex(
 targetDb.domain_audit_logs.createIndex(
   { aggregateType: 1, aggregateId: 1, occurredAt: -1 },
   { name: "idx_domain_audit_logs_aggregate_timeline" }
+);
+targetDb.domain_audit_logs.createIndex(
+  { status: 1, deletedAt: 1 },
+  { name: "idx_domain_audit_logs_status_deleted" }
 );
 
 print("ESPACIO MongoDB schemas and indexes initialized for database: " + dbName);
