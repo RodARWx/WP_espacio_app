@@ -6,9 +6,9 @@ WORKDIR /app
 
 COPY . .
 
-RUN if [ -f pom.xml ] && [ -f apps/backend/pom.xml ] && [ -d apps/backend/src ]; then \
-      mvn -B -pl apps/backend -am package -DskipTests && \
-      cp apps/backend/target/*.jar /app/app.jar; \
+RUN if [ -f apps/backend/pom.xml ] && [ -f apps/backend/infrastructure/pom.xml ]; then \
+      mvn -B -f apps/backend/pom.xml -pl infrastructure -am package -DskipTests && \
+      find apps/backend/infrastructure/target -maxdepth 1 -name '*.jar' ! -name '*.original' -exec cp {} /app/app.jar \; ; \
     else \
       mkdir -p /app/stub && \
       printf 'public class Stub { public static void main(String[] a) throws Exception { Thread.sleep(Long.MAX_VALUE); } }\n' > /app/stub/Stub.java && \

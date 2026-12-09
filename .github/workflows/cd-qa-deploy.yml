@@ -94,6 +94,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Sync shell dist/ to QA S3 bucket
@@ -122,9 +123,9 @@ jobs:
             cd /opt/espacio
             git pull origin qa
             export DOCKERHUB_USERNAME="$DOCKERHUB_USERNAME"
-            docker compose -f infra/aws/docker-compose.qa.yml pull
-            docker compose -f infra/aws/docker-compose.qa.yml up -d --remove-orphans
+            docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull
+            docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml up -d --remove-orphans
             sleep 10
-            docker compose -f infra/aws/docker-compose.qa.yml ps
+            docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
             curl -sf http://127.0.0.1:8080/actuator/health || curl -sf http://127.0.0.1:80/healthz
           EOF
