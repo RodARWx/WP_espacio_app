@@ -1,0 +1,108 @@
+package com.espacio.backend.shared.security;
+
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+@EnableConfigurationProperties(BackendSecurityProperties.class)
+public class BackendSecurityConfig {
+
+    private static final String[] SWAGGER_PATHS = {
+        "/swagger-ui/**",
+        "/swagger-ui.html",
+        "/v3/api-docs",
+        "/v3/api-docs/**"
+    };
+
+    @Bean
+    public SecurityFilterChain backendSecurityFilterChain(
+            HttpSecurity http,
+            BackendSecurityProperties securityProperties
+    ) throws Exception {
+        http
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/webhooks/stripe").permitAll();
+
+                    if (securityProperties.swaggerPublic()) {
+                        auth.requestMatchers(SWAGGER_PATHS).permitAll();
+                    } else {
+                        auth.requestMatchers(SWAGGER_PATHS).hasRole("ADMIN");
+                    }
+
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/properties/*/publish")
+                            .hasAnyRole("OWNER", "ADMIN");
+                    auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                    auth.requestMatchers("/api/v1/owner/**").hasAnyRole("OWNER", "ADMIN");
+                    auth.requestMatchers("/api/v1/**").authenticated();
+                    auth.anyRequest().authenticated();
+                })
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter()))
+                );
+
+        if (!securityProperties.swaggerPublic()) {
+            http.httpBasic(Customizer.withDefaults());
+        }
+
+        return http.build();
+    }
+
+    static Converter<Jwt, AbstractAuthenticationToken> keycloakJwtAuthenticationConverter() {
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(BackendSecurityConfig::extractAuthorities);
+        return converter;
+    }
+
+    static Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
+        JwtGrantedAuthoritiesConverter scopeConverter = new JwtGrantedAuthoritiesConverter();
+        Set<GrantedAuthority> authorities = new HashSet<>(scopeConverter.convert(jwt));
+
+        addRoleAuthorities(authorities, jwt.getClaimAsStringList("roles"));
+        Map<String, Object> realmAccess = jwt.getClaimAsMap("realm_access");
+        if (realmAccess != null && realmAccess.get("roles") instanceof Collection<?> realmRoles) {
+            for (Object role : realmRoles) {
+                if (role != null) {
+                    authorities.add(new SimpleGrantedAuthority("ROLE_" + role.toString().toUpperCase()));
+                }
+            }
+        }
+        return authorities;
+    }
+
+    private static void addRoleAuthorities(Set<GrantedAuthority> authorities, Collection<String> roles) {
+        if (roles == null) {
+            return;
+        }
+        for (String role : roles) {
+            if (role != null && !role.isBlank()) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_" + role.trim().toUpperCase()));
+            }
+        }
+    }
+}
