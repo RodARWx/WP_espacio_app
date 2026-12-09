@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -79,6 +80,7 @@ class VisitSchedulingControllerTest {
     void createAndListTimeSlotsWorksEndToEnd() throws Exception {
         UUID propertyId = UUID.randomUUID();
         mockMvc.perform(post("/api/v1/properties/{propertyId}/time-slots", propertyId)
+                        .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"date\":\"2026-12-08\",\"slot\":\"1000-1030\"}"))
                 .andExpect(status().isCreated())
@@ -86,12 +88,14 @@ class VisitSchedulingControllerTest {
                 .andExpect(jsonPath("$.status", is("AVAILABLE")));
 
         mockMvc.perform(post("/api/v1/properties/{propertyId}/time-slots", propertyId)
+                        .with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"startTime\":\"2026-12-08T14:00:00Z\",\"endTime\":\"2026-12-08T14:30:00Z\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slot", is("1400-1430")));
 
-        mockMvc.perform(get("/api/v1/properties/{propertyId}/time-slots", propertyId))
+        mockMvc.perform(get("/api/v1/properties/{propertyId}/time-slots", propertyId)
+                        .with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].slot", is("1000-1030")));
     }
@@ -113,6 +117,7 @@ class VisitSchedulingControllerTest {
         UUID tenantB = UUID.randomUUID();
 
         mockMvc.perform(post("/api/v1/time-slots/{timeSlotId}/visit-requests", timeSlotId)
+                        .with(jwt())
                         .header("X-Tenant-ID", tenantA.toString()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.timeSlotId", is(timeSlotId.toString())))
@@ -122,6 +127,7 @@ class VisitSchedulingControllerTest {
                 .andExpect(jsonPath("$.lockKey", is("lock:timeslot:" + propertyId + ":2026-12-09:1400-1430")));
 
         mockMvc.perform(post("/api/v1/time-slots/{timeSlotId}/visit-requests", timeSlotId)
+                        .with(jwt())
                         .header("X-Tenant-ID", tenantB.toString()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode", is("INV_03_SLOT_LOCKED")));
