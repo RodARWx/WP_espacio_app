@@ -58,7 +58,7 @@ services:
       retries: 5
 
   backend:
-    image: sebas11221/espacioapp-qa-backend:qa-latest
+    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:qa-latest
     container_name: espacio-qa-backend
     restart: unless-stopped
     ports:
@@ -83,14 +83,14 @@ services:
         condition: service_healthy
 
   shell:
-    image: sebas11221/espacioapp-qa-shell:qa-latest
+    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-shell:qa-latest
     container_name: espacio-qa-shell
     restart: unless-stopped
     ports:
       - "80:8080"
 
   public-qr:
-    image: sebas11221/espacioapp-qa-public-qr:qa-latest
+    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-public-qr:qa-latest
     container_name: espacio-qa-public-qr
     restart: unless-stopped
     ports:

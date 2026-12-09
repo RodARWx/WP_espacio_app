@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const IGNORED_DIRS = new Set([".git", "node_modules", "dist", "build", "target", ".next", ".turbo"]);
 
@@ -126,8 +127,56 @@ export function auditReadmes(rootDir, files) {
   };
 }
 
+const SECRET_PATTERNS = [
+  { name: "AWS Access Key", regex: /\bAKIA[0-9A-Z]{16}\b/ },
+  { name: "GitHub Token", regex: /\bghp_[A-Za-z0-9]{36}\b/ },
+  { name: "DockerHub PAT", regex: /\bdckr_pat_[A-Za-z0-9_-]+\b/ },
+  { name: "PEM Private Key", regex: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
+];
+
+const BINARY_EXTENSIONS = new Set([
+  ".png", ".svg", ".jpg", ".jpeg", ".gif", ".ico", ".webp",
+  ".woff", ".woff2", ".ttf", ".eot", ".wasm", ".pdf", ".zip", ".jar", ".class",
+]);
+
 /**
- * Runs the full monorepo audit for .gitignore, Dockerfiles, and README.md.
+ * Audits repository files for hardcoded secrets, tokens, or private keys.
+ * @param {string} rootDir
+ * @param {string[]} files
+ */
+export function auditSecrets(rootDir, files) {
+  const findings = [];
+  for (const filePath of files) {
+    const base = path.basename(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    if (
+      base === "pnpm-lock.yaml" ||
+      base.endsWith(".example") ||
+      base.endsWith(".test.mjs") ||
+      BINARY_EXTENSIONS.has(ext)
+    ) {
+      continue;
+    }
+    const content = fs.readFileSync(filePath, "utf8");
+    const rel = path.relative(rootDir, filePath).replace(/\\/g, "/");
+    for (const { name, regex } of SECRET_PATTERNS) {
+      if (regex.test(content)) {
+        findings.push(`${rel} (${name})`);
+      }
+    }
+  }
+  return {
+    id: "AUDIT-SECRETS",
+    status: findings.length === 0 ? "PASS" : "FAIL",
+    detail:
+      findings.length === 0
+        ? "No hardcoded secrets, tokens, or private keys detected."
+        : `Hardcoded secret pattern(s) found: ${findings.join("; ")}`,
+  };
+}
+
+/**
+ * Runs the full monorepo audit for .gitignore, Dockerfiles, README.md, and secrets.
  * @param {string} rootDir
  */
 export function runMonorepoAudit(rootDir) {
@@ -136,6 +185,7 @@ export function runMonorepoAudit(rootDir) {
     auditGitignore(rootDir),
     auditDockerfiles(rootDir, files),
     auditReadmes(rootDir, files),
+    auditSecrets(rootDir, files),
   ];
 }
 
@@ -148,11 +198,14 @@ export function formatAuditReport(findings) {
 
 const isMain =
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
   const targetDir = process.argv[2] || ".";
   const findings = runMonorepoAudit(path.resolve(targetDir));
   const report = formatAuditReport(findings);
   console.log(report.text);
+  if (report.failed > 0) {
+    process.exit(1);
+  }
 }

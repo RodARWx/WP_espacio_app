@@ -12,6 +12,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
 
       - name: Setup pnpm 9.15.0
         uses: pnpm/action-setup@v4
@@ -28,10 +38,26 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Run workspace lint (blocks merge on failure)
-        run: pnpm turbo run lint
+        env:
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm turbo run lint --filter="...[origin/${{ github.base_ref }}]"
+          else
+            pnpm turbo run lint
+          fi
 
       - name: Run workspace build
-        run: pnpm turbo run build
+        env:
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm turbo run build --filter="...[origin/${{ github.base_ref }}]"
+          else
+            pnpm turbo run build
+          fi
 
   unit-tests:
     name: Unit Tests (Frontend, Security & Backend)
@@ -40,6 +66,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
 
       - name: Setup pnpm 9.15.0
         uses: pnpm/action-setup@v4
@@ -56,10 +92,21 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Run workspace unit tests
-        run: pnpm turbo run test
+        env:
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm turbo run test --filter="...[origin/${{ github.base_ref }}]"
+          else
+            pnpm turbo run test
+          fi
 
-      - name: Run security guard unit tests
-        run: node --test infra/security/*.test.mjs
+      - name: Run security & ops guard unit tests
+        run: node --test infra/ops/*.test.mjs infra/security/*.test.mjs
+
+      - name: Run monorepo & secret audit
+        run: node infra/ops/monorepo-audit.mjs .
 
       - name: Setup Java 21 (if Maven reactor exists)
         if: hashFiles('pom.xml') != ''

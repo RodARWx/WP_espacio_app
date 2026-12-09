@@ -7,6 +7,7 @@ import {
   auditGitignore,
   auditDockerfiles,
   auditReadmes,
+  auditSecrets,
   runMonorepoAudit,
 } from "./monorepo-audit.mjs";
 
@@ -48,9 +49,23 @@ test("auditReadmes detects minimal root README and passes when documented", () =
   assert.equal(auditReadmes(dir, [rm]).status, "PASS");
 });
 
-test("runMonorepoAudit returns 3 structured findings on current repo", () => {
+test("auditSecrets passes on clean files and flags hardcoded secret patterns", () => {
+  const dir = makeTempDir();
+  const cleanFile = path.join(dir, "config.ts");
+  fs.writeFileSync(cleanFile, "export const apiUrl = process.env.API_URL;\n", "utf8");
+  assert.equal(auditSecrets(dir, [cleanFile]).status, "PASS");
+
+  const leakyFile = path.join(dir, "leaky.ts");
+  const fakeAwsKey = "AKIA" + "1234567890ABCDEF";
+  fs.writeFileSync(leakyFile, `const key = "${fakeAwsKey}";\n`, "utf8");
+  const result = auditSecrets(dir, [cleanFile, leakyFile]);
+  assert.equal(result.status, "FAIL");
+  assert.match(result.detail, /leaky\.ts/);
+});
+
+test("runMonorepoAudit returns 4 structured findings on current repo", () => {
   const findings = runMonorepoAudit(process.cwd());
-  assert.equal(findings.length, 3);
+  assert.equal(findings.length, 4);
   for (const f of findings) {
     assert.ok(["PASS", "FAIL"].includes(f.status));
   }
