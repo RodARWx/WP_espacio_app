@@ -14,9 +14,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DomainInvariantException.class)
     public ProblemDetail handleDomainInvariant(DomainInvariantException ex, HttpServletRequest request) {
-        HttpStatus status = "PROPERTY_NOT_FOUND".equals(ex.errorCode())
-                ? HttpStatus.NOT_FOUND
-                : HttpStatus.UNPROCESSABLE_ENTITY;
+        HttpStatus status = switch (ex.errorCode()) {
+            case "PROPERTY_NOT_FOUND", "VISIT_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "PROPERTY_DELETED", "VISIT_DELETED" -> HttpStatus.GONE;
+            default -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
         problem.setType(URI.create("https://api.espacio.ec/errors/" + ex.errorCode().toLowerCase().replace('_', '-')));
         problem.setTitle("Domain Invariant Violation");

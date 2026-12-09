@@ -4,5 +4,6 @@ public enum PropertyStatus {
     DRAFT,
     AVAILABLE,
     RENTED,
-    ARCHIVED
+    ARCHIVED,
+    DELETED
 }
