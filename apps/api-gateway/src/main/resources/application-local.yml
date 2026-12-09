@@ -3,5 +3,9 @@ espacio:
     cors:
       allowed-origins:
         - "http://localhost:5173"
+        - "http://localhost:5000"
+        - "http://localhost:5001"
+        - "http://localhost:4321"
+        - "http://localhost:3000"
         - "capacitor://localhost"
         - "app://-"
