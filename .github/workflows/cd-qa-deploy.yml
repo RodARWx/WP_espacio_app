@@ -120,12 +120,26 @@ jobs:
           echo "$EC2_SSH_KEY" > ~/.ssh/qa_deploy_key
           chmod 600 ~/.ssh/qa_deploy_key
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key "$EC2_USER@$EC2_HOST" << EOF
+            set -euo pipefail
             cd /opt/espacio
             git pull origin qa
             export DOCKERHUB_USERNAME="$DOCKERHUB_USERNAME"
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml up -d --remove-orphans
-            sleep 10
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
-            curl -sf http://127.0.0.1:8080/actuator/health || curl -sf http://127.0.0.1:80/healthz
+            HEALTHY=0
+            for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              if curl -sf http://127.0.0.1:8080/actuator/health >/dev/null && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
+                echo "Healthchecks passed on attempt \$attempt/12"
+                HEALTHY=1
+                break
+              fi
+              echo "Waiting for backend and frontend healthchecks (attempt \$attempt/12)..."
+              sleep 5
+            done
+            if [ "\$HEALTHY" -ne 1 ]; then
+              echo "Healthcheck failed after 12 attempts"
+              docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
+              exit 1
+            fi
           EOF

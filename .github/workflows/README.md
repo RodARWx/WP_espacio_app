@@ -27,6 +27,7 @@ Configure GitHub Environments **`qa`** and **`prod`** along with the following s
 | `TURBO_TEAM` | Repo *(optional)* | Turborepo Remote Cache team slug |
 | `AWS_ACCESS_KEY_ID` | Repo / Env | IAM access key for S3 frontend sync |
 | `AWS_SECRET_ACCESS_KEY` | Repo / Env | IAM secret key for S3 frontend sync |
+| `AWS_SESSION_TOKEN` | Repo / Env | Temporary AWS session token for S3 frontend sync *(must be renewed whenever the AWS Academy session expires)* |
 | `AWS_REGION` | Repo / Env | AWS region (e.g., `us-east-1`) |
 | `QA_S3_SHELL_BUCKET` | `qa` env | S3 bucket name for QA React shell (`apps/shell/dist`) |
 | `QA_S3_PUBLIC_QR_BUCKET` | `qa` env | S3 bucket name for QA Astro public-qr (`apps/public-qr/dist`) |
