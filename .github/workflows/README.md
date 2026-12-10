@@ -3,12 +3,39 @@
 [![Base CI Pipeline](https://github.com/RodARWx/WP_espacio_app/actions/workflows/ci-base-pipeline.yml/badge.svg?branch=develop)](https://github.com/RodARWx/WP_espacio_app/actions/workflows/ci-base-pipeline.yml)
 
 - **Owner Role:** DevOps / SRE
-- **Tech Stack:** GitHub Actions + Turborepo + Maven + Docker + k6
+- **Tech Stack:** GitHub Actions + Turborepo + Maven + Docker + AWS (S3 & EC2)
 - **Workspace Dependencies:** `apps/*, packages/*, infra/*`
-- **Related Jira Tickets:** `GPWP-26, GPWP-60, GPWP-90`
+- **Related Jira Tickets:** `GPWP-26, GPWP-60, GPWP-90, GPWP-105`
 
 ## Responsibility
-Automated CI/CD pipelines running on pull requests to `develop`, `qa`, and `main`:
-- `ci-base-pipeline.yml`: Runs `lint`, `build`, `unit-tests`, `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP), and `docker-build-verify` (with no PROD push).
+Automated CI/CD pipelines across `develop`, `qa`, and `main`:
+- `ci-base-pipeline.yml`: Runs selective Turborepo `lint`, `build`, and `test` on PRs (`--filter=...[origin/<base_ref>]`) with `.turbo` caching, `infra/ops/monorepo-audit.mjs` (including `AUDIT-SECRETS`), `unit-tests`, `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP), and `docker-build-verify` (with no PROD push).
 - `owasp-qa-gate.yml`: Static OWASP baseline scan and security guard tests.
 - `sentry-qa-smoke.yml`: Sentry QA wiring smoke verification.
+- `cd-qa-deploy.yml`: Triggered on push to `qa` (or manual dispatch). Builds/pushes QA Docker images (`espacioapp-qa-{backend,shell,public-qr}`) to DockerHub, syncs static `dist/` frontends (`shell`, `@espacio/public-qr`) to QA S3 buckets, and redeploys `infra/aws/docker-compose.qa.yml` on QA EC2 with health check verification.
+- `cd-prod-deploy.yml`: Triggered on push to `main` (or manual dispatch). Builds/pushes PROD Docker images (`espacioapp-prod-{backend,shell,public-qr}`) to DockerHub, syncs static `dist/` frontends to PROD S3 buckets, and redeploys `infra/aws/docker-compose.prod.yml` on PROD EC2 with health check verification.
+
+## Required GitHub Secrets & Environments
+
+Configure GitHub Environments **`qa`** and **`prod`** along with the following secrets:
+
+| Secret | Scope | Purpose |
+|---|---|---|
+| `DOCKERHUB_USERNAME` | Repo / Env | DockerHub account/namespace for QA & PROD image repositories |
+| `DOCKERHUB_TOKEN` | Repo / Env | DockerHub Personal Access Token for `docker/login-action` |
+| `TURBO_TOKEN` | Repo *(optional)* | Turborepo Remote Cache token |
+| `TURBO_TEAM` | Repo *(optional)* | Turborepo Remote Cache team slug |
+| `AWS_ACCESS_KEY_ID` | Repo / Env | IAM access key for S3 frontend sync |
+| `AWS_SECRET_ACCESS_KEY` | Repo / Env | IAM secret key for S3 frontend sync |
+| `AWS_SESSION_TOKEN` | Repo / Env | Temporary AWS session token for S3 frontend sync *(must be renewed whenever the AWS Academy session expires)* |
+| `AWS_REGION` | Repo / Env | AWS region (e.g., `us-east-1`) |
+| `QA_S3_SHELL_BUCKET` | `qa` env | S3 bucket name for QA React shell (`apps/shell/dist`) |
+| `QA_S3_PUBLIC_QR_BUCKET` | `qa` env | S3 bucket name for QA Astro public-qr (`apps/public-qr/dist`) |
+| `QA_EC2_HOST` | `qa` env | Public IP/DNS of QA EC2 instance |
+| `QA_EC2_USER` | `qa` env | SSH user for QA EC2 instance (e.g., `ubuntu` or `ec2-user`) |
+| `QA_EC2_SSH_KEY` | `qa` env | Private SSH key for QA EC2 deployment |
+| `PROD_S3_SHELL_BUCKET` | `prod` env | S3 bucket name for PROD React shell (`apps/shell/dist`) |
+| `PROD_S3_PUBLIC_QR_BUCKET` | `prod` env | S3 bucket name for PROD Astro public-qr (`apps/public-qr/dist`) |
+| `PROD_EC2_HOST` | `prod` env | Public IP/DNS of PROD EC2 instance |
+| `PROD_EC2_USER` | `prod` env | SSH user for PROD EC2 instance |
+| `PROD_EC2_SSH_KEY` | `prod` env | Private SSH key for PROD EC2 deployment |
