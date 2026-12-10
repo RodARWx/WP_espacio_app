@@ -1,6 +1,10 @@
 package com.espacio.backend.scheduling.infrastructure.adapter.in.web;
 
+import com.espacio.backend.scheduling.application.port.in.CreateTimeSlotUseCase;
+import com.espacio.backend.scheduling.application.port.in.ListTimeSlotsUseCase;
 import com.espacio.backend.scheduling.application.port.in.ManageVisitRequestUseCase;
+import com.espacio.backend.scheduling.application.port.in.ScheduleVisitUseCase;
+import com.espacio.backend.scheduling.domain.TimeSlot;
 import com.espacio.backend.scheduling.domain.VisitRequest;
 import com.espacio.backend.scheduling.domain.VisitStatus;
 import com.espacio.backend.shared.domain.AuditMetadata;
@@ -8,6 +12,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -26,21 +33,32 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Live E2E CRUD + logical soft-delete endpoints for Visit Scheduling (GPWP-112 / BE-21).
+ * Live E2E CRUD + logical soft-delete and Redis-locked TimeSlot endpoints for Visit Scheduling (GPWP-112 / GPWP-116).
  */
 @RestController
-@RequestMapping("/api/v1/visits")
+@RequestMapping("/api/v1")
 public class VisitSchedulingController {
 
     private static final Logger log = LoggerFactory.getLogger(VisitSchedulingController.class);
 
     private final ManageVisitRequestUseCase manageVisitRequestUseCase;
+    private final CreateTimeSlotUseCase createTimeSlotUseCase;
+    private final ListTimeSlotsUseCase listTimeSlotsUseCase;
+    private final ScheduleVisitUseCase scheduleVisitUseCase;
 
-    public VisitSchedulingController(ManageVisitRequestUseCase manageVisitRequestUseCase) {
+    public VisitSchedulingController(
+            ManageVisitRequestUseCase manageVisitRequestUseCase,
+            CreateTimeSlotUseCase createTimeSlotUseCase,
+            ListTimeSlotsUseCase listTimeSlotsUseCase,
+            ScheduleVisitUseCase scheduleVisitUseCase
+    ) {
         this.manageVisitRequestUseCase = manageVisitRequestUseCase;
+        this.createTimeSlotUseCase = createTimeSlotUseCase;
+        this.listTimeSlotsUseCase = listTimeSlotsUseCase;
+        this.scheduleVisitUseCase = scheduleVisitUseCase;
     }
 
-    @GetMapping
+    @GetMapping("/visits")
     public ResponseEntity<List<VisitResponse>> listActive(
             @RequestParam(required = false) UUID propertyId
     ) {
@@ -50,12 +68,12 @@ public class VisitSchedulingController {
         return ResponseEntity.ok(items);
     }
 
-    @GetMapping("/{visitId}")
+    @GetMapping("/visits/{visitId}")
     public ResponseEntity<VisitResponse> getById(@PathVariable UUID visitId) {
         return ResponseEntity.ok(VisitResponse.from(manageVisitRequestUseCase.getVisit(visitId)));
     }
 
-    @PostMapping
+    @PostMapping("/visits")
     public ResponseEntity<VisitResponse> schedule(
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
             @Valid @RequestBody ScheduleVisitRequest request
@@ -81,7 +99,7 @@ public class VisitSchedulingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(VisitResponse.from(created));
     }
 
-    @PatchMapping("/{visitId}")
+    @PatchMapping("/visits/{visitId}")
     public ResponseEntity<VisitResponse> update(
             @PathVariable UUID visitId,
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
@@ -106,7 +124,7 @@ public class VisitSchedulingController {
         return ResponseEntity.ok(VisitResponse.from(updated));
     }
 
-    @DeleteMapping("/{visitId}")
+    @DeleteMapping("/visits/{visitId}")
     public ResponseEntity<VisitResponse> softDelete(
             @PathVariable UUID visitId,
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId
@@ -121,6 +139,36 @@ public class VisitSchedulingController {
                 deleted.audit().deletedAt()
         );
         return ResponseEntity.ok(VisitResponse.from(deleted));
+    }
+
+    @GetMapping("/properties/{propertyId}/time-slots")
+    public ResponseEntity<List<TimeSlot>> listTimeSlots(@PathVariable UUID propertyId) {
+        return ResponseEntity.ok(listTimeSlotsUseCase.listTimeSlots(propertyId));
+    }
+
+    @PostMapping("/properties/{propertyId}/time-slots")
+    public ResponseEntity<TimeSlot> createTimeSlot(
+            @PathVariable UUID propertyId,
+            @Valid @RequestBody CreateTimeSlotRequest request
+    ) {
+        LocalDate resolvedDate = request.resolvedDate();
+        String resolvedSlot = request.resolvedSlot();
+        TimeSlot created = createTimeSlotUseCase.createTimeSlot(propertyId, resolvedDate, resolvedSlot);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PostMapping("/time-slots/{timeSlotId}/visit-requests")
+    public ResponseEntity<VisitRequestResponse> createVisitRequest(
+            @PathVariable UUID timeSlotId,
+            @RequestHeader(value = "X-Tenant-ID", required = false) UUID tenantIdHeader,
+            @RequestBody(required = false) CreateVisitRequestPayload body
+    ) {
+        UUID tenantId = tenantIdHeader != null
+                ? tenantIdHeader
+                : (body != null && body.tenantId() != null ? body.tenantId() : UUID.randomUUID());
+
+        VisitRequest visit = scheduleVisitUseCase.acquireLockAndCreateVisit(timeSlotId, tenantId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(VisitRequestResponse.from(visit));
     }
 
     private static String resolveActor(String headerUserId, String fallback) {
@@ -188,6 +236,65 @@ public class VisitSchedulingController {
                     visit.notes(),
                     visit.status().name(),
                     VisitAuditResponse.from(visit.audit())
+            );
+        }
+    }
+
+    public record CreateTimeSlotRequest(
+            LocalDate date,
+            String slot,
+            Instant startTime,
+            Instant endTime
+    ) {
+        private static final DateTimeFormatter SLOT_TIME_FMT = DateTimeFormatter.ofPattern("HHmm");
+
+        LocalDate resolvedDate() {
+            if (date != null) {
+                return date;
+            }
+            if (startTime != null) {
+                return startTime.atOffset(ZoneOffset.UTC).toLocalDate();
+            }
+            throw new IllegalArgumentException("Either date or startTime is required");
+        }
+
+        String resolvedSlot() {
+            if (slot != null && !slot.isBlank()) {
+                return slot;
+            }
+            if (startTime != null && endTime != null) {
+                String start = SLOT_TIME_FMT.format(startTime.atOffset(ZoneOffset.UTC));
+                String end = SLOT_TIME_FMT.format(endTime.atOffset(ZoneOffset.UTC));
+                return start + "-" + end;
+            }
+            throw new IllegalArgumentException("Either slot or startTime/endTime is required");
+        }
+    }
+
+    public record CreateVisitRequestPayload(UUID tenantId) {}
+
+    public record VisitRequestResponse(
+            UUID visitRequestId,
+            UUID timeSlotId,
+            UUID propertyId,
+            String tenantId,
+            String status,
+            int lockTtlMinutes,
+            String lockKey,
+            Instant lockExpiresAt,
+            String visitCheckInToken
+    ) {
+        static VisitRequestResponse from(VisitRequest visit) {
+            return new VisitRequestResponse(
+                    visit.visitRequestId(),
+                    visit.timeSlotId(),
+                    visit.propertyId(),
+                    visit.tenantId(),
+                    visit.status().name(),
+                    visit.lockTtlMinutes(),
+                    visit.lockKey(),
+                    visit.lockExpiresAt(),
+                    null
             );
         }
     }

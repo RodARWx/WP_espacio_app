@@ -14,17 +14,28 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DomainInvariantException.class)
     public ProblemDetail handleDomainInvariant(DomainInvariantException ex, HttpServletRequest request) {
-        HttpStatus status = switch (ex.errorCode()) {
-            case "PROPERTY_NOT_FOUND", "VISIT_NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "PROPERTY_DELETED", "VISIT_DELETED" -> HttpStatus.GONE;
-            default -> HttpStatus.UNPROCESSABLE_ENTITY;
-        };
+        HttpStatus status = resolveStatus(ex.errorCode());
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
         problem.setType(URI.create("https://api.espacio.ec/errors/" + ex.errorCode().toLowerCase().replace('_', '-')));
-        problem.setTitle("Domain Invariant Violation");
+        problem.setTitle(status == HttpStatus.CONFLICT
+                ? "TimeSlot Already Locked or Booked (INV-03)"
+                : "Domain Invariant Violation");
         problem.setInstance(URI.create(request.getRequestURI()));
         problem.setProperty("errorCode", ex.errorCode());
         problem.setProperty("timestamp", Instant.now().toString());
         return problem;
+    }
+
+    private static HttpStatus resolveStatus(String errorCode) {
+        if (errorCode != null && errorCode.endsWith("_NOT_FOUND")) {
+            return HttpStatus.NOT_FOUND;
+        }
+        if ("PROPERTY_DELETED".equals(errorCode) || "VISIT_DELETED".equals(errorCode)) {
+            return HttpStatus.GONE;
+        }
+        if ("INV_03_SLOT_LOCKED".equals(errorCode)) {
+            return HttpStatus.CONFLICT;
+        }
+        return HttpStatus.UNPROCESSABLE_ENTITY;
     }
 }
