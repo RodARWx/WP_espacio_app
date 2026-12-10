@@ -231,7 +231,7 @@ describe("TanStack Query offlineFirst visit scheduling sync", () => {
       });
 
       fireEvent.change(screen.getByLabelText("Property"), {
-        target: { value: "prop-quito-001" },
+        target: { value: "00000000-0000-4000-8000-000000000001" },
       });
       fireEvent.change(screen.getByLabelText("Visit date"), {
         target: { value: futureDate(3) },

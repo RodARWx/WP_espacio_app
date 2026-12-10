@@ -37,13 +37,14 @@ export interface VisitSchedulingViewProps {
 const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
 
 /**
- * Default property options used when no property catalog is provided.
- * Phase B can replace this with real data loaded from the API.
+ * Fallback property options used when the live catalog is unavailable.
+ * Uses syntactically valid UUIDs so the backend can validate the request format.
+ * Live catalog options are preferred when the Gateway responds.
  */
 const DEFAULT_PROPERTIES: PropertyOption[] = [
-  { id: "prop-quito-001", label: "Quito Centro - Office 101" },
-  { id: "prop-quito-002", label: "Quito Norte - Warehouse A" },
-  { id: "prop-quito-003", label: "Cumbaya - Retail Local 12" },
+  { id: "00000000-0000-4000-8000-000000000001", label: "Fallback property (QA/DEV UUID 0001)" },
+  { id: "00000000-0000-4000-8000-000000000002", label: "Fallback property (QA/DEV UUID 0002)" },
+  { id: "00000000-0000-4000-8000-000000000003", label: "Fallback property (QA/DEV UUID 0003)" },
 ];
 
 /**

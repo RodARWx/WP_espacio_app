@@ -10,9 +10,23 @@ import {
 } from "../schemas/phase2Forms";
 
 /**
- * Phase 2 interactive forms validated with Zod + React Hook Form (register + handleSubmit).
+ * Props for {@link Phase2FormsView}.
  */
-export function Phase2FormsView() {
+export interface Phase2FormsViewProps {
+  /**
+   * Controls whether the legacy Sprint 2 visit-booking card (INV-03) is rendered.
+   * Hidden on `/visits` to avoid duplicating the Sprint 3 VisitSchedulingView.
+   */
+  showLegacyVisitBooking?: boolean;
+}
+
+/**
+ * Phase 2 interactive forms validated with Zod + React Hook Form (register + handleSubmit).
+ *
+ * @param props - Optional rendering flags for legacy sections.
+ * @returns Phase 2 forms section.
+ */
+export function Phase2FormsView({ showLegacyVisitBooking = true }: Phase2FormsViewProps) {
   const [spaceFitResult, setSpaceFitResult] = useState<string | null>(null);
   const [bookingResult, setBookingResult] = useState<string | null>(null);
 
@@ -138,6 +152,7 @@ export function Phase2FormsView() {
         )}
       </form>
 
+      {showLegacyVisitBooking && (
       <form
         onSubmit={bookingForm.handleSubmit(onBookingSubmit)}
         noValidate
@@ -229,6 +244,7 @@ export function Phase2FormsView() {
           </p>
         )}
       </form>
+      )}
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
 import { AuthSessionBar } from "./components/AuthSessionBar";
@@ -7,6 +7,7 @@ import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
 import { HttpCatalogRepository } from "./adapters/HttpCatalogRepository";
 import { HttpVisitSchedulingRepository } from "./adapters/HttpVisitSchedulingRepository";
+import { usePropertyCatalog } from "./hooks/usePropertyCatalog";
 import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { Phase2FormsView } from "./views/Phase2FormsView";
 import { VisitSchedulingView } from "./views/VisitSchedulingView";
@@ -20,8 +21,20 @@ const visitSchedulingRepository = new HttpVisitSchedulingRepository();
 /**
  * Top-level Module Federation host shell routing to federated remote modules
  * and composing MVVM repository adapters at the root.
+ *
+ * @returns The ESPACIO shell application.
  */
 export function App() {
+  const location = useLocation();
+  const hideLegacyVisitBooking = location.pathname.startsWith("/visits");
+  const catalog = usePropertyCatalog(catalogRepository);
+  const livePropertyOptions = catalog.items.map((item) => ({
+    id: item.propertyId,
+    label: item.title
+      ? `${item.title} (${item.propertyId.slice(0, 8)}...)`
+      : item.propertyId,
+  }));
+  const propertyOptions = livePropertyOptions.length > 0 ? livePropertyOptions : undefined;
   return (
     <div
       style={{
@@ -66,14 +79,19 @@ export function App() {
       <AuthSessionBar />
       <WorkspaceOverviewView repository={workspaceRepository} />
       <PropertyCatalogView repository={catalogRepository} />
-      <Phase2FormsView />
+      <Phase2FormsView showLegacyVisitBooking={!hideLegacyVisitBooking} />
 
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/catalog" replace />} />
           <Route
             path="/visits"
-            element={<VisitSchedulingView repository={visitSchedulingRepository} />}
+            element={
+              <VisitSchedulingView
+                repository={visitSchedulingRepository}
+                properties={propertyOptions}
+              />
+            }
           />
           <Route
             path="/catalog/*"
