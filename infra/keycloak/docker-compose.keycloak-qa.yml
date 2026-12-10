@@ -1,0 +1,17 @@
+services:
+  keycloak-qa:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: espacio-keycloak-qa
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in infra/keycloak/.env}
+    ports:
+      - "${KEYCLOAK_PORT:-8443}:8080"
+    volumes:
+      - ./espacio-qa-realm.json:/opt/keycloak/data/import/espacio-qa-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /realms/espacio-qa/.well-known/openid-configuration HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q 'espacio-qa' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12

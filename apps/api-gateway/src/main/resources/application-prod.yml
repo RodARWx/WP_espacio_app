@@ -1,0 +1,15 @@
+espacio:
+  gateway:
+    cors:
+      allowed-origins:
+        - "https://espacio.app"
+        - "https://app.espacio.app"
+        - "${ESPACIO_PROD_S3_ORIGIN:http://espacio-prod-shell.s3-website-us-east-1.amazonaws.com}"
+        - "${ESPACIO_PROD_QR_S3_ORIGIN:http://espacio-prod-public-qr.s3-website-us-east-1.amazonaws.com}"
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:https://auth.espacio.app/realms/espacio/protocol/openid-connect/certs}
