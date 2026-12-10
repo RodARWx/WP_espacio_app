@@ -87,6 +87,7 @@ jobs:
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+          VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || 'http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080' }}
         run: pnpm turbo run build --filter=shell --filter=@espacio/public-qr
 
       - name: Configure AWS credentials
