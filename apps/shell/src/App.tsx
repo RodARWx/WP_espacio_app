@@ -6,13 +6,16 @@ import { AuthSessionBar } from "./components/AuthSessionBar";
 import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
 import { HttpCatalogRepository } from "./adapters/HttpCatalogRepository";
+import { HttpVisitSchedulingRepository } from "./adapters/HttpVisitSchedulingRepository";
 import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { Phase2FormsView } from "./views/Phase2FormsView";
+import { VisitSchedulingView } from "./views/VisitSchedulingView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
 const workspaceRepository = new HttpWorkspaceRepository();
 const catalogRepository = new HttpCatalogRepository();
+const visitSchedulingRepository = new HttpVisitSchedulingRepository();
 
 /**
  * Top-level Module Federation host shell routing to federated remote modules
@@ -53,6 +56,9 @@ export function App() {
           <Link to="/catalog" style={{ color: ESPACIO_THEME_TOKENS.primary, fontWeight: 600 }}>
             Catalog Remote
           </Link>
+          <Link to="/visits" style={{ color: ESPACIO_THEME_TOKENS.primary, fontWeight: 600 }}>
+            Schedule Visit
+          </Link>
         </nav>
       </header>
 
@@ -65,6 +71,10 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/catalog" replace />} />
+          <Route
+            path="/visits"
+            element={<VisitSchedulingView repository={visitSchedulingRepository} />}
+          />
           <Route
             path="/catalog/*"
             element={

@@ -7,6 +7,7 @@ import {
   type VisitSchedulingInput,
 } from "../schemas/visitScheduling.schema";
 import type { VisitSchedulingRepository } from "../ports/VisitSchedulingRepository";
+import { HttpVisitSchedulingRepository } from "../adapters/HttpVisitSchedulingRepository";
 import { useVisitSchedulingViewModel } from "../viewmodels/useVisitSchedulingViewModel";
 
 /**
@@ -24,14 +25,16 @@ export interface PropertyOption {
  * Props for {@link VisitSchedulingView}.
  */
 export interface VisitSchedulingViewProps {
-  /** Repository implementation injected by the composition root (DIP). */
-  repository: VisitSchedulingRepository;
+  /** Repository implementation injected by the composition root (DIP). Defaults to HTTP gateway adapter. */
+  repository?: VisitSchedulingRepository;
   /**
    * Existing properties available for scheduling.
-   * Defaults to a small local list for Phase A demo/testing.
+   * Defaults to a small local list for demo/testing.
    */
   properties?: PropertyOption[];
 }
+
+const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
 
 /**
  * Default property options used when no property catalog is provided.
@@ -70,7 +73,7 @@ function getTomorrowDate(): string {
  * @returns Visit scheduling section UI.
  */
 export function VisitSchedulingView({
-  repository,
+  repository = defaultVisitSchedulingRepository,
   properties = DEFAULT_PROPERTIES,
 }: VisitSchedulingViewProps) {
   const vm = useVisitSchedulingViewModel(repository);
@@ -123,7 +126,36 @@ export function VisitSchedulingView({
         marginBottom: "1.5rem",
       }}
     >
-      <h2 style={{ marginTop: 0, color: vm.tokens.primary }}>Schedule Visit (FE-17 Phase A)</h2>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "0.5rem",
+          marginBottom: "0.5rem",
+        }}
+      >
+        <h2 style={{ margin: 0, color: vm.tokens.primary }}>Schedule Visit</h2>
+        <span
+          data-testid="visit-network-indicator"
+          style={{
+            fontSize: "0.75rem",
+            fontWeight: 600,
+            padding: "0.2rem 0.6rem",
+            borderRadius: "9999px",
+            color: vm.tokens.surface,
+            backgroundColor:
+              vm.isOnline && !vm.isQueuedOffline
+                ? vm.tokens.accent
+                : vm.tokens.danger,
+          }}
+        >
+          {vm.isQueuedOffline || !vm.isOnline
+            ? "Queued offline — will sync automatically when reconnected"
+            : "Online"}
+        </span>
+      </div>
       <p style={{ color: vm.tokens.muted, marginTop: 0 }}>
         Book a verified visit for an existing property. Fields marked with * are required.
       </p>
@@ -262,6 +294,22 @@ export function VisitSchedulingView({
         </button>
       </form>
 
+      {vm.status === "queued" && (
+        <div
+          data-testid="visit-scheduling-queued"
+          role="status"
+          style={{
+            marginTop: "0.75rem",
+            padding: "0.75rem",
+            border: `1px solid ${vm.tokens.border}`,
+            borderRadius: "0.5rem",
+            color: vm.tokens.primary,
+          }}
+        >
+          <strong>Queued offline — will sync automatically when reconnected</strong>
+        </div>
+      )}
+
       {vm.status === "error" && vm.error && (
         <p role="alert" style={{ color: vm.tokens.danger, marginTop: "0.75rem" }}>
           {vm.error}
@@ -278,7 +326,7 @@ export function VisitSchedulingView({
             borderRadius: "0.5rem",
           }}
         >
-          <strong style={{ color: vm.tokens.accent }}>Visit scheduled (mock)</strong>
+          <strong style={{ color: vm.tokens.accent }}>Visit scheduled</strong>
           <p style={{ margin: "0.25rem 0 0 0" }}>
             Visit {vm.result.visitId} for property {vm.result.propertyId} on {vm.result.visitDate} ({vm.result.timeSlot}).
           </p>

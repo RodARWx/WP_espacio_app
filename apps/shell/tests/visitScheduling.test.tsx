@@ -1,8 +1,25 @@
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VisitSchedulingView } from "../src/views/VisitSchedulingView";
 import { visitSchedulingSchema } from "../src/schemas/visitScheduling.schema";
 import type { VisitSchedulingRepository } from "../src/ports/VisitSchedulingRepository";
+
+/**
+ * Renders UI inside an isolated TanStack QueryClientProvider for tests.
+ *
+ * @param ui - React node to render.
+ */
+function renderWithQueryClient(ui: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+}
 
 /**
  * Ensures a clean DOM between tests.
@@ -85,7 +102,7 @@ describe("visitSchedulingSchema", () => {
 describe("VisitSchedulingView (RHF + Zod)", () => {
   it("shows validation errors and blocks submit when form is invalid", async () => {
     const repo = makeRepository();
-    render(<VisitSchedulingView repository={repo} />);
+    renderWithQueryClient(<VisitSchedulingView repository={repo} />);
 
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "ab" } });
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "bad-email" } });
@@ -108,7 +125,7 @@ describe("VisitSchedulingView (RHF + Zod)", () => {
 
   it("submits valid data through the repository port", async () => {
     const repo = makeRepository();
-    render(<VisitSchedulingView repository={repo} />);
+    renderWithQueryClient(<VisitSchedulingView repository={repo} />);
 
     fireEvent.change(screen.getByLabelText("Property"), { target: { value: "prop-quito-001" } });
     fireEvent.change(screen.getByLabelText("Visit date"), { target: { value: futureDate(3) } });
@@ -132,6 +149,7 @@ describe("VisitSchedulingView (RHF + Zod)", () => {
       visitorEmail: "ioshua@example.com",
       visitorPhone: "+593991234567",
       notes: "Need parking access.",
+      idempotencyKey: expect.any(String),
     });
 
     await waitFor(() => {
