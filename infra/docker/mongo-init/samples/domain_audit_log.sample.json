@@ -1,0 +1,12 @@
+{
+  "aggregateType": "VisitRequest",
+  "aggregateId": "9f8e7d6c-5b4a-3210-fedc-ba9876543210",
+  "eventType": "VisitCheckedInEvent",
+  "actorId": "712020:d7e3fcb5-dd48-4d2b-80f4-fa6ef57dca26",
+  "occurredAt": { "$date": "2026-11-29T16:05:12Z" },
+  "metadata": {
+    "visitRequestId": "9f8e7d6c-5b4a-3210-fedc-ba9876543210",
+    "refundPercentage": 100,
+    "stripeRefundId": "re_3Qabc123XYZ"
+  }
+}

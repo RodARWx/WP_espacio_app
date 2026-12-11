@@ -1,0 +1,40 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "globalDependencies": [
+    "packages/contracts/**"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "env": [
+        "VITE_API_GATEWAY_URL",
+        "VITE_KEYCLOAK_URL",
+        "VITE_KEYCLOAK_REALM",
+        "VITE_KEYCLOAK_CLIENT_ID",
+        "VITE_MF_CATALOG_URL",
+        "VITE_SENTRY_DSN",
+        "VITE_APP_ENV"
+      ],
+      "outputs": ["dist/**", ".next/**", "pkg/**", "build/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "test:e2e": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

@@ -1,0 +1,2155 @@
+{
+  "info": {
+    "_postman_id": "c1000001-0000-4000-8000-000000000001",
+    "name": "ESPACIO Backend API \u2014 Phase 2 (BE-15 / BE-16)",
+    "description": "Single authoritative OpenAPI 3.0.3 specification for the ESPACIO Sprint 2 API surface: Catalog & Spatial Sheets (INV-01), Space-Fit Evaluator (INV-02), Visit Scheduling with 10-minute atomic Redis TimeSlot locks (INV-03, lockTtlMinutes: 10), and Stripe Checkout, Webhook ingestion, and automated 100% Refunds (INV-04, INV-05).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Observability",
+      "item": [
+        {
+          "name": "[GET] /actuator/health - healthCheck",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": "Verify gateway/backend liveness across LOCAL, QA, and PROD environments."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Catalog & Spatial",
+      "item": [
+        {
+          "name": "[GET] /api/v1/properties - listAvailableProperties",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties"
+              ]
+            },
+            "description": "Search AVAILABLE properties using spatial and rent filters"
+          },
+          "response": [
+            {
+              "name": "200 - Paginated list of matching available properties",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties"
+                  ]
+                },
+                "description": "Search AVAILABLE properties using spatial and rent filters"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"items\": [\n    {\n      \"title\": {},\n      \"description\": {},\n      \"zone\": {},\n      \"monthlyRent\": {},\n      \"propertyKind\": {},\n      \"rooms\": {},\n      \"accessSpecs\": {},\n      \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n      \"status\": \"AVAILABLE\",\n      \"listingQrCode\": {\n        \"codeId\": {},\n        \"landingUrl\": {}\n      },\n      \"updatedAt\": \"2026-11-29T15:00:00Z\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 20,\n  \"totalElements\": 1\n}"
+            },
+            {
+              "name": "400 - Invalid spatial filter parameters",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties"
+                  ]
+                },
+                "description": "Search AVAILABLE properties using spatial and rent filters"
+              },
+              "status": "Error",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/validation-error\",\n  \"title\": \"Invalid Query Parameter\",\n  \"status\": 400,\n  \"detail\": \"Query parameter 'maxRent' must be greater than zero.\",\n  \"instance\": \"/api/v1/properties\",\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/properties - createDraftProperty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties"
+              ]
+            },
+            "description": "Create a new Property in DRAFT status (ROLE_LANDLORD)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": \"Main Salon\",\n      \"length\": 9.2,\n      \"width\": 6.5,\n      \"height\": 2.85,\n      \"usableArea\": 59.8\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Property created in DRAFT state",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties"
+                  ]
+                },
+                "description": "Create a new Property in DRAFT status (ROLE_LANDLORD)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": \"Main Salon\",\n      \"length\": 9.2,\n      \"width\": 6.5,\n      \"height\": 2.85,\n      \"usableArea\": 59.8\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": {},\n      \"length\": {},\n      \"width\": {},\n      \"height\": {},\n      \"usableArea\": {}\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  },\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n  \"status\": \"AVAILABLE\",\n  \"listingQrCode\": {\n    \"codeId\": \"qr-550e8400\",\n    \"landingUrl\": \"https://qa.espacio.app/p/550e8400\"\n  },\n  \"updatedAt\": \"2026-11-29T15:00:00Z\"\n}"
+            },
+            {
+              "name": "403 - Caller does not hold ROLE_LANDLORD",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties"
+                  ]
+                },
+                "description": "Create a new Property in DRAFT status (ROLE_LANDLORD)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": \"Main Salon\",\n      \"length\": 9.2,\n      \"width\": 6.5,\n      \"height\": 2.85,\n      \"usableArea\": 59.8\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/forbidden-role\",\n  \"title\": \"Forbidden Role\",\n  \"status\": 403,\n  \"detail\": \"Only authenticated users with ROLE_LANDLORD may create properties.\",\n  \"instance\": \"/api/v1/properties\",\n  \"errorCode\": \"FORBIDDEN_ROLE\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[GET] /api/v1/properties/{propertyId} - getPropertySpatialSheet",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}"
+              ]
+            },
+            "description": "Retrieve a Property and its complete spatial sheet"
+          },
+          "response": [
+            {
+              "name": "200 - Full property details and spatial sheet",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}"
+                  ]
+                },
+                "description": "Retrieve a Property and its complete spatial sheet"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": {},\n      \"length\": {},\n      \"width\": {},\n      \"height\": {},\n      \"usableArea\": {}\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  },\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n  \"status\": \"AVAILABLE\",\n  \"listingQrCode\": {\n    \"codeId\": \"qr-550e8400\",\n    \"landingUrl\": \"https://qa.espacio.app/p/550e8400\"\n  },\n  \"updatedAt\": \"2026-11-29T15:00:00Z\"\n}"
+            },
+            {
+              "name": "404 - Property not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}"
+                  ]
+                },
+                "description": "Retrieve a Property and its complete spatial sheet"
+              },
+              "status": "Error",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/resource-not-found\",\n  \"title\": \"Property Not Found\",\n  \"status\": 404,\n  \"detail\": \"Property '550e8400-e29b-41d4-a716-446655440000' does not exist.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000\",\n  \"errorCode\": \"RESOURCE_NOT_FOUND\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/publish - publishPropertyInv01",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "publish"
+              ]
+            },
+            "description": "Publish a DRAFT Property to AVAILABLE enforcing INV-01 spatial completeness",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Property published and ListingQrCode generated",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/publish",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish a DRAFT Property to AVAILABLE enforcing INV-01 spatial completeness",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": {},\n      \"length\": {},\n      \"width\": {},\n      \"height\": {},\n      \"usableArea\": {}\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  },\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n  \"status\": \"AVAILABLE\",\n  \"listingQrCode\": {\n    \"codeId\": \"qr-550e8400\",\n    \"landingUrl\": \"https://qa.espacio.app/p/550e8400\"\n  },\n  \"updatedAt\": \"2026-11-29T15:00:00Z\"\n}"
+            },
+            {
+              "name": "422 - INV-01 spatial completeness violation",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/publish",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "publish"
+                  ]
+                },
+                "description": "Publish a DRAFT Property to AVAILABLE enforcing INV-01 spatial completeness",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-01-spatial-incomplete\",\n  \"title\": \"Spatial Completeness Violation (INV-01)\",\n  \"status\": 422,\n  \"detail\": \"Cannot publish Property in DRAFT without at least one RoomDimension > 0 and complete AccessSpecification.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000/publish\",\n  \"errorCode\": \"INV_01_SPATIAL_INCOMPLETE\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\",\n  \"violations\": [\n    {\n      \"field\": \"accessSpecs.mainDoorWidth\",\n      \"message\": \"must be greater than 0\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/close - closePropertyInv05",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "close"
+              ]
+            },
+            "description": "Close a Property as RENTED or ARCHIVED triggering INV-05 cascade refunds",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetStatus\": \"RENTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Property closed and cascade cancellation event recorded",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "close"
+                  ]
+                },
+                "description": "Close a Property as RENTED or ARCHIVED triggering INV-05 cascade refunds",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetStatus\": \"RENTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": {},\n      \"length\": {},\n      \"width\": {},\n      \"height\": {},\n      \"usableArea\": {}\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  },\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n  \"status\": \"AVAILABLE\",\n  \"listingQrCode\": {\n    \"codeId\": \"qr-550e8400\",\n    \"landingUrl\": \"https://qa.espacio.app/p/550e8400\"\n  },\n  \"updatedAt\": \"2026-11-29T15:00:00Z\"\n}"
+            },
+            {
+              "name": "409 - Property is already closed",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "close"
+                  ]
+                },
+                "description": "Close a Property as RENTED or ARCHIVED triggering INV-05 cascade refunds",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetStatus\": \"RENTED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-05-property-closed\",\n  \"title\": \"Property Already Closed\",\n  \"status\": 409,\n  \"detail\": \"Property '550e8400-e29b-41d4-a716-446655440000' is already in RENTED state.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000/close\",\n  \"errorCode\": \"INV_05_PROPERTY_CLOSED\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/space-fit - evaluateSpaceFitInv02",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/space-fit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "space-fit"
+              ]
+            },
+            "description": "Evaluate equipment dimensions against room and access clearances (INV-02)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRoomName\": \"Main Salon\",\n  \"circulationFactor\": 1.3,\n  \"items\": [\n    {\n      \"name\": \"Sterilizer Cabinet\",\n      \"length\": 0.9,\n      \"width\": 0.6,\n      \"height\": 1.8,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Deterministic Space-Fit evaluation verdict (FIT, TIGHT, or NO_FIT)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/space-fit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "space-fit"
+                  ]
+                },
+                "description": "Evaluate equipment dimensions against room and access clearances (INV-02)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetRoomName\": \"Main Salon\",\n  \"circulationFactor\": 1.3,\n  \"items\": [\n    {\n      \"name\": \"Sterilizer Cabinet\",\n      \"length\": 0.9,\n      \"width\": 0.6,\n      \"height\": 1.8,\n      \"quantity\": 1\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"verdict\": \"NO_FIT\",\n  \"requiredAreaWithCirculation\": 3.69,\n  \"availableRoomArea\": 59.8,\n  \"bottlenecks\": [\n    {\n      \"itemName\": \"Sterilizer Cabinet\",\n      \"constraint\": \"DOOR_WIDTH\",\n      \"requiredMeters\": 0.9,\n      \"availableMeters\": 0.8,\n      \"message\": \"Item minimum footprint (0.90 m) exceeds mainDoorWidth (0.80 m).\"\n    }\n  ]\n}"
+            },
+            {
+              "name": "422 - Space-Fit evaluation rejected due to invalid room or item dimensions",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/space-fit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "space-fit"
+                  ]
+                },
+                "description": "Evaluate equipment dimensions against room and access clearances (INV-02)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetRoomName\": \"Main Salon\",\n  \"circulationFactor\": 1.3,\n  \"items\": [\n    {\n      \"name\": \"Sterilizer Cabinet\",\n      \"length\": 0.9,\n      \"width\": 0.6,\n      \"height\": 1.8,\n      \"quantity\": 1\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-02-access-bottleneck\",\n  \"title\": \"Access Clearance Evaluation Failed\",\n  \"status\": 422,\n  \"detail\": \"Target room 'Basement Vault' does not exist in the property spatial sheet.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000/space-fit\",\n  \"errorCode\": \"INV_02_ACCESS_BOTTLENECK\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[GET] /api/v1/public/listings/{codeId} - getPublicQrListing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/listings/{{codeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "listings",
+                "{{codeId}}"
+              ]
+            },
+            "description": "Retrieve public street-QR technical sheet for Astro /p/:code landing"
+          },
+          "response": [
+            {
+              "name": "200 - Public spatial sheet for QR landing page",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/public/listings/{{codeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "public",
+                    "listings",
+                    "{{codeId}}"
+                  ]
+                },
+                "description": "Retrieve public street-QR technical sheet for Astro /p/:code landing"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"title\": \"Commercial Salon Space - La Carolina\",\n  \"description\": \"Bright ground-floor commercial space suitable for beauty studio.\",\n  \"zone\": \"Quito - La Carolina\",\n  \"monthlyRent\": 850,\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"rooms\": [\n    {\n      \"name\": {},\n      \"length\": {},\n      \"width\": {},\n      \"height\": {},\n      \"usableArea\": {}\n    }\n  ],\n  \"accessSpecs\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.25,\n    \"windowWidth\": 2.4,\n    \"windowHeight\": 1.4,\n    \"floorLevel\": 1,\n    \"hasElevator\": false\n  },\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"ownerId\": \"71202000-d7e3-4d2b-80f4-fa6ef57dca26\",\n  \"status\": \"AVAILABLE\",\n  \"listingQrCode\": {\n    \"codeId\": \"qr-550e8400\",\n    \"landingUrl\": \"https://qa.espacio.app/p/550e8400\"\n  },\n  \"updatedAt\": \"2026-11-29T15:00:00Z\"\n}"
+            },
+            {
+              "name": "404 - QR code listing not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/public/listings/{{codeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "public",
+                    "listings",
+                    "{{codeId}}"
+                  ]
+                },
+                "description": "Retrieve public street-QR technical sheet for Astro /p/:code landing"
+              },
+              "status": "Error",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/resource-not-found\",\n  \"title\": \"Public Listing Not Found\",\n  \"status\": 404,\n  \"detail\": \"No active property listing matches QR code 'qr-unknown'.\",\n  \"instance\": \"/api/v1/public/listings/qr-unknown\",\n  \"errorCode\": \"RESOURCE_NOT_FOUND\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Scheduling & Locks",
+      "item": [
+        {
+          "name": "[GET] /api/v1/properties/{propertyId}/time-slots - listPropertyTimeSlots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "time-slots"
+              ]
+            },
+            "description": "List visit TimeSlots for a Property"
+          },
+          "response": [
+            {
+              "name": "200 - List of TimeSlots for the property",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "time-slots"
+                  ]
+                },
+                "description": "List visit TimeSlots for a Property"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"timeSlotId\": \"7b1e8400-e29b-41d4-a716-446655440011\",\n    \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n    \"startTime\": \"2026-12-01T14:00:00Z\",\n    \"endTime\": \"2026-12-01T14:30:00Z\",\n    \"status\": \"AVAILABLE\"\n  }\n]"
+            },
+            {
+              "name": "404 - Property not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "time-slots"
+                  ]
+                },
+                "description": "List visit TimeSlots for a Property"
+              },
+              "status": "Error",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/resource-not-found\",\n  \"title\": \"Property Not Found\",\n  \"status\": 404,\n  \"detail\": \"Cannot list time slots because property '550e8400-e29b-41d4-a716-446655440000' was not found.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000/time-slots\",\n  \"errorCode\": \"RESOURCE_NOT_FOUND\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/time-slots - createPropertyTimeSlot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "time-slots"
+              ]
+            },
+            "description": "Create a new visit TimeSlot window (ROLE_LANDLORD)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startTime\": \"2026-12-01T14:00:00Z\",\n  \"endTime\": \"2026-12-01T14:30:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - TimeSlot created in AVAILABLE status",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "time-slots"
+                  ]
+                },
+                "description": "Create a new visit TimeSlot window (ROLE_LANDLORD)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"startTime\": \"2026-12-01T14:00:00Z\",\n  \"endTime\": \"2026-12-01T14:30:00Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"timeSlotId\": \"7b1e8400-e29b-41d4-a716-446655440011\",\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"startTime\": \"2026-12-01T14:00:00Z\",\n  \"endTime\": \"2026-12-01T14:30:00Z\",\n  \"status\": \"AVAILABLE\"\n}"
+            },
+            {
+              "name": "400 - Invalid time slot window (startTime must be before endTime)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "properties",
+                    "{{propertyId}}",
+                    "time-slots"
+                  ]
+                },
+                "description": "Create a new visit TimeSlot window (ROLE_LANDLORD)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"startTime\": \"2026-12-01T14:00:00Z\",\n  \"endTime\": \"2026-12-01T14:30:00Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/validation-error\",\n  \"title\": \"Invalid TimeSlot Window\",\n  \"status\": 400,\n  \"detail\": \"TimeSlot endTime must be strictly after startTime.\",\n  \"instance\": \"/api/v1/properties/550e8400-e29b-41d4-a716-446655440000/time-slots\",\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/time-slots/{timeSlotId}/visit-requests - acquireSlotLockAndCreateVisitRequestInv03",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-ID",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/time-slots/{{timeSlotId}}/visit-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "time-slots",
+                "{{timeSlotId}}",
+                "visit-requests"
+              ]
+            },
+            "description": "Acquire atomic 10-minute Redis lock (lockTtlMinutes=10) and initiate VisitRequest (INV-03)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Atomic Redis lock acquired with lockTtlMinutes=10 (600s) and VisitRequest created in PENDING_PAYMENT",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/time-slots/{{timeSlotId}}/visit-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "time-slots",
+                    "{{timeSlotId}}",
+                    "visit-requests"
+                  ]
+                },
+                "description": "Acquire atomic 10-minute Redis lock (lockTtlMinutes=10) and initiate VisitRequest (INV-03)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\",\n  \"timeSlotId\": \"7b1e8400-e29b-41d4-a716-446655440011\",\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"tenantId\": \"71202000-d80b-4d21-8f35-d74decd85873\",\n  \"status\": \"PENDING_PAYMENT\",\n  \"lockTtlMinutes\": 10,\n  \"lockKey\": \"lock:timeslot:550e8400-e29b-41d4-a716-446655440000:2026-12-01:1400-1430\",\n  \"lockExpiresAt\": \"2026-11-29T15:40:00Z\",\n  \"visitCheckInToken\": \"string\"\n}"
+            },
+            {
+              "name": "409 - TimeSlot is already locked or booked under INV-03",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/time-slots/{{timeSlotId}}/visit-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "time-slots",
+                    "{{timeSlotId}}",
+                    "visit-requests"
+                  ]
+                },
+                "description": "Acquire atomic 10-minute Redis lock (lockTtlMinutes=10) and initiate VisitRequest (INV-03)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-03-slot-locked\",\n  \"title\": \"TimeSlot Already Locked or Booked (INV-03)\",\n  \"status\": 409,\n  \"detail\": \"TimeSlot '7b1e8400-e29b-41d4-a716-446655440011' is currently held by another checkout session for 10 minutes.\",\n  \"instance\": \"/api/v1/time-slots/7b1e8400-e29b-41d4-a716-446655440011/visit-requests\",\n  \"errorCode\": \"INV_03_SLOT_LOCKED\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/visit-requests/{visitRequestId}/check-in - checkInVisitRequestInv04",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visit-requests/{{visitRequestId}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visit-requests",
+                "{{visitRequestId}}",
+                "check-in"
+              ]
+            },
+            "description": "Verify bilateral QR check-in token and trigger automatic 100% Stripe refund (INV-04)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitCheckInToken\": \"eyJhbGciOiJIUzI1NiJ9.visit-9f8e7d6c.sig\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 - VisitRequest transitioned to CHECKED_IN and 100% refund queued",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/visit-requests/{{visitRequestId}}/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "visit-requests",
+                    "{{visitRequestId}}",
+                    "check-in"
+                  ]
+                },
+                "description": "Verify bilateral QR check-in token and trigger automatic 100% Stripe refund (INV-04)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visitCheckInToken\": \"eyJhbGciOiJIUzI1NiJ9.visit-9f8e7d6c.sig\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\",\n  \"timeSlotId\": \"7b1e8400-e29b-41d4-a716-446655440011\",\n  \"propertyId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"tenantId\": \"71202000-d80b-4d21-8f35-d74decd85873\",\n  \"status\": \"PENDING_PAYMENT\",\n  \"lockTtlMinutes\": 10,\n  \"lockKey\": \"lock:timeslot:550e8400-e29b-41d4-a716-446655440000:2026-12-01:1400-1430\",\n  \"lockExpiresAt\": \"2026-11-29T15:40:00Z\",\n  \"visitCheckInToken\": \"string\"\n}"
+            },
+            {
+              "name": "422 - Invalid or expired VisitCheckInToken",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/visit-requests/{{visitRequestId}}/check-in",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "visit-requests",
+                    "{{visitRequestId}}",
+                    "check-in"
+                  ]
+                },
+                "description": "Verify bilateral QR check-in token and trigger automatic 100% Stripe refund (INV-04)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visitCheckInToken\": \"eyJhbGciOiJIUzI1NiJ9.visit-9f8e7d6c.sig\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/invalid-checkin-token\",\n  \"title\": \"Invalid Check-In Token\",\n  \"status\": 422,\n  \"detail\": \"The provided VisitCheckInToken is invalid or outside the check-in window.\",\n  \"instance\": \"/api/v1/visit-requests/9f8e7d6c-5b4a-3210-fedc-ba9876543210/check-in\",\n  \"errorCode\": \"INVALID_CHECKIN_TOKEN\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stripe Billing & Refunds",
+      "item": [
+        {
+          "name": "[POST] /api/v1/payments/checkout - createStripeCheckoutPaymentIntent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/checkout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "checkout"
+              ]
+            },
+            "description": "Create Stripe Checkout PaymentIntent for AttendanceDeposit (ROLE_TENANT)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 - Stripe PaymentIntent created and clientSecret returned",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/checkout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "checkout"
+                  ]
+                },
+                "description": "Create Stripe Checkout PaymentIntent for AttendanceDeposit (ROLE_TENANT)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"paymentTransactionId\": \"11112222-3333-4444-5555-666677778888\",\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\",\n  \"stripePaymentIntentId\": \"pi_3Qabc123XYZ\",\n  \"clientSecret\": \"pi_3Qabc123XYZ_secret_98765\",\n  \"amountCents\": 2000,\n  \"currency\": \"usd\"\n}"
+            },
+            {
+              "name": "409 - Checkout lock expired or deposit already paid",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/checkout",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "checkout"
+                  ]
+                },
+                "description": "Create Stripe Checkout PaymentIntent for AttendanceDeposit (ROLE_TENANT)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"visitRequestId\": \"9f8e7d6c-5b4a-3210-fedc-ba9876543210\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-03-slot-locked\",\n  \"title\": \"Checkout Lock Expired\",\n  \"status\": 409,\n  \"detail\": \"The 10-minute Redis checkout lock for visitRequestId '9f8e7d6c-5b4a-3210-fedc-ba9876543210' has expired.\",\n  \"instance\": \"/api/v1/payments/checkout\",\n  \"errorCode\": \"INV_03_SLOT_LOCKED\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/webhooks/stripe - ingestStripeWebhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Stripe-Signature",
+                "value": "{{stripeSignature}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/webhooks/stripe",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "webhooks",
+                "stripe"
+              ]
+            },
+            "description": "Verify Stripe-Signature HMAC and process payment_intent.succeeded / charge.refunded",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_1Qabc123XYZ\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Webhook verified and processed idempotently",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Stripe-Signature",
+                    "value": "{{stripeSignature}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/webhooks/stripe",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "webhooks",
+                    "stripe"
+                  ]
+                },
+                "description": "Verify Stripe-Signature HMAC and process payment_intent.succeeded / charge.refunded",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"evt_1Qabc123XYZ\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"received\": true,\n  \"eventId\": \"evt_1Qabc123XYZ\",\n  \"eventType\": \"payment_intent.succeeded\"\n}"
+            },
+            {
+              "name": "400 - Invalid Stripe-Signature HMAC header",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Stripe-Signature",
+                    "value": "{{stripeSignature}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/webhooks/stripe",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "webhooks",
+                    "stripe"
+                  ]
+                },
+                "description": "Verify Stripe-Signature HMAC and process payment_intent.succeeded / charge.refunded",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"evt_1Qabc123XYZ\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/invalid-stripe-signature\",\n  \"title\": \"Invalid Stripe Webhook Signature\",\n  \"status\": 400,\n  \"detail\": \"The Stripe-Signature header failed HMAC-SHA256 verification against the configured webhook secret.\",\n  \"instance\": \"/api/v1/webhooks/stripe\",\n  \"errorCode\": \"INVALID_STRIPE_SIGNATURE\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[POST] /api/v1/payments/{paymentTransactionId}/refund - issueStripeFullRefund",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{{paymentTransactionId}}/refund",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{paymentTransactionId}}",
+                "refund"
+              ]
+            },
+            "description": "Issue an idempotent 100% Stripe refund for an eligible attendance deposit (INV-04 / INV-05)",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"BILATERAL_CHECKIN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 - 100% Stripe refund issued and escrow ledger updated",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/{{paymentTransactionId}}/refund",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "{{paymentTransactionId}}",
+                    "refund"
+                  ]
+                },
+                "description": "Issue an idempotent 100% Stripe refund for an eligible attendance deposit (INV-04 / INV-05)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"BILATERAL_CHECKIN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"paymentTransactionId\": \"11112222-3333-4444-5555-666677778888\",\n  \"stripeRefundId\": \"re_3Qabc123XYZ\",\n  \"refundedAmountCents\": 2000,\n  \"refundPercentage\": 100,\n  \"status\": \"SUCCEEDED\"\n}"
+            },
+            {
+              "name": "422 - Deposit is not eligible for refund under INV-04 rules",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{idempotencyKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/payments/{{paymentTransactionId}}/refund",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "payments",
+                    "{{paymentTransactionId}}",
+                    "refund"
+                  ]
+                },
+                "description": "Issue an idempotent 100% Stripe refund for an eligible attendance deposit (INV-04 / INV-05)",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"BILATERAL_CHECKIN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Error",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/inv-04-refund-ineligible\",\n  \"title\": \"Refund Ineligible (INV-04)\",\n  \"status\": 422,\n  \"detail\": \"Tenant cancellations less than 24 hours before the visit window are not eligible for a 100% refund.\",\n  \"instance\": \"/api/v1/payments/11112222-3333-4444-5555-666677778888/refund\",\n  \"errorCode\": \"INV_04_REFUND_INELIGIBLE\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "[GET] /api/v1/invoices/{invoiceId}/pdf - downloadInvoicePdf",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices",
+                "{{invoiceId}}",
+                "pdf"
+              ]
+            },
+            "description": "Stream generated PDF invoice for a confirmed attendance deposit",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 - Binary PDF invoice stream",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/pdf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "invoices",
+                    "{{invoiceId}}",
+                    "pdf"
+                  ]
+                },
+                "description": "Stream generated PDF invoice for a confirmed attendance deposit",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/pdf"
+                }
+              ],
+              "body": "%PDF-1.4 (binary invoice stream)"
+            },
+            {
+              "name": "404 - Invoice not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/pdf",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "invoices",
+                    "{{invoiceId}}",
+                    "pdf"
+                  ]
+                },
+                "description": "Stream generated PDF invoice for a confirmed attendance deposit",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{accessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "status": "Error",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/resource-not-found\",\n  \"title\": \"Invoice Not Found\",\n  \"status\": 404,\n  \"detail\": \"Invoice '22223333-4444-5555-6666-777788889999' does not exist or belongs to another user.\",\n  \"instance\": \"/api/v1/invoices/22223333-4444-5555-6666-777788889999/pdf\",\n  \"errorCode\": \"RESOURCE_NOT_FOUND\",\n  \"timestamp\": \"2026-11-29T15:30:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

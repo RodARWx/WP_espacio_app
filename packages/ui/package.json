@@ -1,0 +1,31 @@
+{
+  "name": "@espacio/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ESPACIO Design System tokens, Atomic Design React components, and Storybook documentation",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css"
+  },
+  "scripts": {
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build -o storybook-static",
+    "build": "storybook build -o storybook-static",
+    "lint": "echo \"No lint script configured yet for @espacio/ui\""
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@storybook/addon-essentials": "^8.6.14",
+    "@storybook/react-vite": "^8.6.14",
+    "@vitejs/plugin-react": "^4.3.4",
+    "storybook": "^8.6.14",
+    "vite": "^5.4.11",
+    "@storybook/react": "^8.6.14"
+  }
+}

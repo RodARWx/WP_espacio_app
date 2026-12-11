@@ -1,0 +1,10 @@
+espacio:
+  security:
+    swagger-public: true
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8443/realms/espacio-qa/protocol/openid-connect/certs}

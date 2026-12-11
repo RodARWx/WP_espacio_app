@@ -1,0 +1,47 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+espacio:
+  gateway:
+    services:
+      catalog-uri: ${ESPACIO_CATALOG_URI:http://localhost:8081}
+      scheduling-uri: ${ESPACIO_SCHEDULING_URI:http://localhost:8082}
+      payment-uri: ${ESPACIO_PAYMENT_URI:http://localhost:8083}
+    cors:
+      allowed-origins:
+        - "https://qa.espacio.app"
+        - "https://qa.espacio.ec"
+        - "${ESPACIO_QA_S3_ORIGIN:http://espacio-qa-shell.s3-website-us-east-1.amazonaws.com}"
+        - "${ESPACIO_QA_QR_S3_ORIGIN:http://espacio-qa-public-qr.s3-website-us-east-1.amazonaws.com}"
+      allowed-methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      allowed-headers:
+        - Authorization
+        - Content-Type
+        - Idempotency-Key
+        - X-Correlation-ID
+        - X-Requested-With
+      exposed-headers:
+        - X-Correlation-ID
+      allow-credentials: true
+      max-age-seconds: 3600
+
+spring:
+  application:
+    name: espacio-api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8443/realms/espacio-qa/protocol/openid-connect/certs}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
