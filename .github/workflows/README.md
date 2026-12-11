@@ -39,3 +39,5 @@ Configure GitHub Environments **`qa`** and **`prod`** along with the following s
 | `PROD_EC2_HOST` | `prod` env | Public IP/DNS of PROD EC2 instance |
 | `PROD_EC2_USER` | `prod` env | SSH user for PROD EC2 instance |
 | `PROD_EC2_SSH_KEY` | `prod` env | Private SSH key for PROD EC2 deployment |
+| `QA_API_GATEWAY_URL` | Repo / `qa` var *(optional)* | Override `VITE_API_GATEWAY_URL` for QA S3 build (defaults to `http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080`) |
+| `PROD_API_GATEWAY_URL` | Repo / `prod` var *(optional)* | Override `VITE_API_GATEWAY_URL` for PROD S3 build (defaults to `http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com`) |

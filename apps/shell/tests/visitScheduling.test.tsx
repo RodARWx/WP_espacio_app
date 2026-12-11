@@ -86,7 +86,7 @@ describe("visitSchedulingSchema", () => {
 
   it("accepts a valid payload", () => {
     const result = visitSchedulingSchema.safeParse({
-      propertyId: "prop-quito-001",
+      propertyId: "00000000-0000-4000-8000-000000000001",
       visitDate: futureDate(2),
       timeSlot: "10:00-11:00",
       visitorName: "Ioshua Rosero",
@@ -127,7 +127,9 @@ describe("VisitSchedulingView (RHF + Zod)", () => {
     const repo = makeRepository();
     renderWithQueryClient(<VisitSchedulingView repository={repo} />);
 
-    fireEvent.change(screen.getByLabelText("Property"), { target: { value: "prop-quito-001" } });
+    fireEvent.change(screen.getByLabelText("Property"), {
+      target: { value: "00000000-0000-4000-8000-000000000001" },
+    });
     fireEvent.change(screen.getByLabelText("Visit date"), { target: { value: futureDate(3) } });
     fireEvent.change(screen.getByLabelText("Time slot"), { target: { value: "11:00-12:00" } });
     fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Ioshua Rosero" } });
@@ -142,7 +144,7 @@ describe("VisitSchedulingView (RHF + Zod)", () => {
     });
 
     expect(repo.scheduleVisit).toHaveBeenCalledWith({
-      propertyId: "prop-quito-001",
+      propertyId: "00000000-0000-4000-8000-000000000001",
       visitDate: futureDate(3),
       timeSlot: "11:00-12:00",
       visitorName: "Ioshua Rosero",
@@ -154,7 +156,7 @@ describe("VisitSchedulingView (RHF + Zod)", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("visit-scheduling-success").textContent).toContain("visit-123");
-      expect(screen.getByTestId("visit-scheduling-success").textContent).toContain("prop-quito-001");
+      expect(screen.getByTestId("visit-scheduling-success").textContent).toContain("00000000-0000-4000-8000-000000000001");
     });
   });
 });
