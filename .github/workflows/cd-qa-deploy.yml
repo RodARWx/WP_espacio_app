@@ -87,22 +87,24 @@ jobs:
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
-          VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || 'http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080' }}
+          VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com:8080' }}
         run: pnpm turbo run build --filter=shell --filter=@espacio/public-qr
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
-          aws-region: ${{ secrets.AWS_REGION }}
-
-      - name: Sync shell dist/ to QA S3 bucket
-        run: aws s3 sync apps/shell/dist "s3://${{ secrets.QA_S3_SHELL_BUCKET }}" --delete
-
-      - name: Sync public-qr dist/ to QA S3 bucket
-        run: aws s3 sync apps/public-qr/dist "s3://${{ secrets.QA_S3_PUBLIC_QR_BUCKET }}" --delete
+      - name: Upload static frontends and sync to AWS S3 via EC2 LabInstanceProfile
+        env:
+          EC2_HOST: ${{ secrets.QA_EC2_HOST }}
+          EC2_USER: ${{ secrets.QA_EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.QA_EC2_SSH_KEY }}
+          S3_SHELL_BUCKET: ${{ secrets.QA_S3_SHELL_BUCKET }}
+          S3_PUBLIC_QR_BUCKET: ${{ secrets.QA_S3_PUBLIC_QR_BUCKET }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/qa_deploy_key
+          chmod 600 ~/.ssh/qa_deploy_key
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key "$EC2_USER@$EC2_HOST" "rm -rf /tmp/s3-deploy-qa && mkdir -p /tmp/s3-deploy-qa/shell /tmp/s3-deploy-qa/public-qr"
+          scp -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key -r apps/shell/dist/. "$EC2_USER@$EC2_HOST:/tmp/s3-deploy-qa/shell/"
+          scp -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key -r apps/public-qr/dist/. "$EC2_USER@$EC2_HOST:/tmp/s3-deploy-qa/public-qr/"
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key "$EC2_USER@$EC2_HOST" "aws s3 sync /tmp/s3-deploy-qa/shell 's3://$S3_SHELL_BUCKET' --delete && aws s3 sync /tmp/s3-deploy-qa/public-qr 's3://$S3_PUBLIC_QR_BUCKET' --delete && rm -rf /tmp/s3-deploy-qa"
 
   deploy-qa-ec2:
     name: Deploy Stack to AWS EC2 QA & Verify Health
@@ -118,28 +120,29 @@ jobs:
           EC2_SSH_KEY: ${{ secrets.QA_EC2_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
-          echo "$EC2_SSH_KEY" > ~/.ssh/qa_deploy_key
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/qa_deploy_key
           chmod 600 ~/.ssh/qa_deploy_key
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/qa_deploy_key "$EC2_USER@$EC2_HOST" << EOF
             set -euo pipefail
             cd /opt/espacio
-            git pull origin qa
+            git fetch origin qa
+            git checkout -B qa origin/qa
             export DOCKERHUB_USERNAME="$DOCKERHUB_USERNAME"
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml up -d --remove-orphans
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
             HEALTHY=0
-            for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            for attempt in \$(seq 1 24); do
               if curl -sf http://127.0.0.1:8080/actuator/health >/dev/null && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
-                echo "Healthchecks passed on attempt \$attempt/12"
+                echo "Healthchecks passed on attempt \$attempt/24"
                 HEALTHY=1
                 break
               fi
-              echo "Waiting for backend and frontend healthchecks (attempt \$attempt/12)..."
+              echo "Waiting for backend and frontend healthchecks (attempt \$attempt/24)..."
               sleep 5
             done
             if [ "\$HEALTHY" -ne 1 ]; then
-              echo "Healthcheck failed after 12 attempts"
+              echo "Healthcheck failed after 24 attempts"
               docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
               exit 1
             fi
