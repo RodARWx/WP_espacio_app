@@ -3,6 +3,20 @@ espacio:
     swagger-public: true
 
 spring:
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/espacio_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Guayaquil}"
+    username: ${SPRING_DATASOURCE_USERNAME:espacio_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:change_me_mysql_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    mongodb:
+      uri: "${SPRING_DATA_MONGODB_URI:mongodb://espacio_mongo:change_me_mongo_password@localhost:27017/espacio_docs?authSource=admin}"
   security:
     oauth2:
       resourceserver:
