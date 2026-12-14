@@ -16,6 +16,9 @@ spring:
     enabled: true
     baseline-on-migrate: true
     baseline-version: 0
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://espacio_mongo:change_me_mongo_password@localhost:27017/espacio_docs?authSource=admin}
   security:
     oauth2:
       resourceserver:
