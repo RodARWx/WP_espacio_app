@@ -123,6 +123,41 @@ public final class VisitRequest {
         );
     }
 
+    /**
+     * Reconstructs a persisted VisitRequest from storage without generating new audit timestamps.
+     */
+    public static VisitRequest rehydrate(
+            UUID visitId,
+            UUID timeSlotId,
+            UUID propertyId,
+            String tenantId,
+            String visitorName,
+            Instant slotStartAt,
+            Instant slotEndAt,
+            String notes,
+            VisitStatus status,
+            int lockTtlMinutes,
+            String lockKey,
+            Instant lockExpiresAt,
+            AuditMetadata audit
+    ) {
+        return new VisitRequest(
+                visitId,
+                timeSlotId,
+                propertyId,
+                tenantId,
+                visitorName,
+                slotStartAt,
+                slotEndAt,
+                notes,
+                status,
+                lockTtlMinutes,
+                lockKey,
+                lockExpiresAt,
+                audit
+        );
+    }
+
     public void updateScheduleOrStatus(
             Instant newStartAt,
             Instant newEndAt,
