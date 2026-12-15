@@ -100,13 +100,28 @@ public class PropertyCrudController {
             @Valid @RequestBody UpdatePropertyRequest request
     ) {
         String actorId = resolveActor(headerUserId, request.actorId());
+        List<RoomDimension> rooms = request.rooms() == null
+                ? null
+                : request.rooms().stream()
+                        .map(r -> new RoomDimension(r.name(), r.length(), r.width(), r.height()))
+                        .toList();
+        AccessSpecification access = request.accessSpecification() == null
+                ? null
+                : new AccessSpecification(
+                        request.accessSpecification().mainDoorWidth(),
+                        request.accessSpecification().mainDoorHeight(),
+                        request.accessSpecification().floorLevel(),
+                        request.accessSpecification().hasElevator()
+                );
         Property updated = managePropertyUseCase.updateProperty(
                 new ManagePropertyUseCase.UpdatePropertyCommand(
                         propertyId,
                         request.title(),
                         request.zone(),
                         request.propertyKind(),
-                        request.monthlyRentCents() == null ? 0L : request.monthlyRentCents(),
+                        request.monthlyRentCents(),
+                        rooms,
+                        access,
                         actorId
                 )
         );
@@ -172,7 +187,9 @@ public class PropertyCrudController {
             String title,
             String zone,
             String propertyKind,
-            Long monthlyRentCents
+            Long monthlyRentCents,
+            List<@Valid RoomPayload> rooms,
+            @Valid AccessPayload accessSpecification
     ) {}
 
     public record AuditResponse(

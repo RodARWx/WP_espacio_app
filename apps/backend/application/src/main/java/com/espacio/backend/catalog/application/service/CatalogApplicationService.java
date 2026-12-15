@@ -75,6 +75,8 @@ public final class CatalogApplicationService implements
                 command.zone(),
                 command.propertyKind(),
                 command.monthlyRentCents(),
+                command.rooms(),
+                command.accessSpecification(),
                 command.actorId()
         );
         Property saved = propertyRepositoryPort.save(property);

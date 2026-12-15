@@ -13,6 +13,12 @@ public record RoomDimension(
         if (name.isBlank()) {
             throw new IllegalArgumentException("Room name must not be blank");
         }
+        if (length < 0 || width < 0 || height < 0) {
+            throw new DomainInvariantException(
+                    "ROOM_DIMENSION_INVALID",
+                    "Room dimensions must not be negative"
+            );
+        }
     }
 
     public double usableArea() {

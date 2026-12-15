@@ -23,7 +23,9 @@ public interface ManagePropertyUseCase {
             String title,
             String zone,
             String propertyKind,
-            long monthlyRentCents,
+            Long monthlyRentCents,
+            List<RoomDimension> rooms,
+            AccessSpecification accessSpecification,
             String actorId
     ) {}
 
