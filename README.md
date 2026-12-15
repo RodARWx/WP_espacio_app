@@ -108,12 +108,14 @@ pnpm run build
 
 ## Local Execution Runbook (`GPWP-99 / GOV-03`)
 
+For full instructions covering **Local**, **QA**, and **Production** (env vars, Docker Compose, GitHub Actions CD, and verification checks), see [`docs/runbooks/how-to-run-environments.md`](docs/runbooks/how-to-run-environments.md).
+
 Run all commands from the repository root on Windows PowerShell unless noted otherwise.
 
 | Component | Command | Purpose |
 | --- | --- | --- |
-| Backend | `mvn -f apps/backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=local` | Start the Spring Boot API with the local profile. Health check: `http://localhost:8080/actuator/health`. |
-| Web (Shell) | `pnpm --filter @espacio/shell run dev -- --host 0.0.0.0` | Start the React Microfrontend Host Shell. |
+| Backend | `mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run -Dspring-boot.run.profiles=local` | Start the Spring Boot API with the local profile. Health check: `http://localhost:8080/actuator/health`. |
+| Web (Shell) | `pnpm --filter shell run dev -- --host 0.0.0.0` | Start the React Microfrontend Host Shell (`http://localhost:5000`). |
 | Storybook (`@espacio/ui`) | `pnpm --filter @espacio/ui run storybook` | Serve the Atomic Design component documentation on `http://localhost:6006`. |
 | Capacitor | `pnpm --filter @espacio/mobile run build && npx cap sync android && npx cap run android` | Build web assets and run the Android APK against the QA API base URL. |
 | Electron | `pnpm --filter @espacio/desktop run build && pnpm --filter @espacio/desktop run electron:dev` | Build `dist/` and run the Desktop executable (`.exe`) against QA. |
