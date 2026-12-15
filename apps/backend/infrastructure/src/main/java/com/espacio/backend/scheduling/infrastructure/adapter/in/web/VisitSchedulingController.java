@@ -1,5 +1,6 @@
 package com.espacio.backend.scheduling.infrastructure.adapter.in.web;
 
+import com.espacio.backend.catalog.domain.DomainInvariantException;
 import com.espacio.backend.scheduling.application.port.in.CreateTimeSlotUseCase;
 import com.espacio.backend.scheduling.application.port.in.ListTimeSlotsUseCase;
 import com.espacio.backend.scheduling.application.port.in.ManageVisitRequestUseCase;
@@ -161,11 +162,26 @@ public class VisitSchedulingController {
     public ResponseEntity<VisitRequestResponse> createVisitRequest(
             @PathVariable UUID timeSlotId,
             @RequestHeader(value = "X-Tenant-ID", required = false) UUID tenantIdHeader,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
             @RequestBody(required = false) CreateVisitRequestPayload body
     ) {
-        UUID tenantId = tenantIdHeader != null
-                ? tenantIdHeader
-                : (body != null && body.tenantId() != null ? body.tenantId() : UUID.randomUUID());
+        UUID tenantId = tenantIdHeader;
+        if (tenantId == null && body != null && body.tenantId() != null) {
+            tenantId = body.tenantId();
+        }
+        if (tenantId == null && userIdHeader != null && !userIdHeader.isBlank()) {
+            try {
+                tenantId = UUID.fromString(userIdHeader.trim());
+            } catch (IllegalArgumentException ignored) {
+                // X-User-Id may be a non-UUID identifier; validation below will reject.
+            }
+        }
+        if (tenantId == null) {
+            throw new DomainInvariantException(
+                    "TENANT_ID_REQUIRED",
+                    "A valid tenant identifier is required (X-Tenant-ID, X-User-Id UUID, or tenantId in body)"
+            );
+        }
 
         VisitRequest visit = scheduleVisitUseCase.acquireLockAndCreateVisit(timeSlotId, tenantId);
         return ResponseEntity.status(HttpStatus.CREATED).body(VisitRequestResponse.from(visit));
