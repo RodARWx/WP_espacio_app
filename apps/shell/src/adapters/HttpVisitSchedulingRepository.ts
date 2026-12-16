@@ -31,11 +31,21 @@ export interface ScheduleVisitRequestPayload {
 export interface ScheduleVisitApiResponse {
   visitId: string;
   propertyId?: string;
+  tenantId?: string;
+  visitorName?: string;
+  slotStartAt?: string;
+  slotEndAt?: string;
+  notes?: string;
   status?: string;
   lockExpiresAt?: string;
   createdAt?: string;
   audit?: {
+    userId?: string;
     createdAt?: string;
+    updatedAt?: string;
+    updatedBy?: string;
+    recordStatus?: string;
+    deletedAt?: string | null;
   };
 }
 
@@ -156,7 +166,6 @@ export class HttpVisitSchedulingRepository implements VisitSchedulingRepository 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       "Idempotency-Key": idempotencyKey,
-      "X-Request-Id": idempotencyKey,
     };
 
     if (authSession.userId) {
@@ -182,6 +191,16 @@ export class HttpVisitSchedulingRepository implements VisitSchedulingRepository 
       };
     } catch (error) {
       if (error instanceof GatewayHttpError) {
+        if (error.status === 401) {
+          throw new Error(
+            "Authentication required (401). Sign in with Keycloak or attach a valid Bearer JWT before scheduling a visit."
+          );
+        }
+        if (error.status === 403) {
+          throw new Error(
+            "Access denied (403). Your current Keycloak role does not allow scheduling this visit."
+          );
+        }
         if (error.status === 409) {
           throw new Error(
             "This time slot is temporarily locked by another user (10-minute Redis lock). Please choose another slot or try again shortly."
