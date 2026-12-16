@@ -20,10 +20,11 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public final class SchedulingApplicationService implements
@@ -33,6 +34,15 @@ public final class SchedulingApplicationService implements
         ScheduleVisitUseCase {
 
     private static final DateTimeFormatter SLOT_TIME_FMT = DateTimeFormatter.ofPattern("HHmm");
+    private static final Set<VisitStatus> TERMINAL_VISIT_STATUSES = EnumSet.of(
+            VisitStatus.CHECKED_IN,
+            VisitStatus.CANCELLED_BY_TENANT,
+            VisitStatus.CANCELLED_BY_LANDLORD,
+            VisitStatus.CANCELLED_BY_CLOSURE,
+            VisitStatus.LANDLORD_NO_SHOW,
+            VisitStatus.EXPIRED,
+            VisitStatus.DELETED
+    );
 
     private final TimeSlotRepositoryPort timeSlotRepositoryPort;
     private final VisitRequestRepositoryPort visitRequestRepositoryPort;
@@ -67,6 +77,13 @@ public final class SchedulingApplicationService implements
                         "Cannot schedule visit for missing or deleted property: " + command.propertyId()
                 ));
 
+        if (command.slotStartAt().isBefore(Instant.now())) {
+            throw new DomainInvariantException(
+                    "VISIT_PAST_DATE_INVALID",
+                    "Visit start time must not be in the past"
+            );
+        }
+
         VisitRequest visit = new VisitRequest(
                 UUID.randomUUID(),
                 command.propertyId(),
@@ -100,6 +117,18 @@ public final class SchedulingApplicationService implements
     public VisitRequest updateVisit(UpdateVisitCommand command) {
         Objects.requireNonNull(command, "command is required");
         VisitRequest visit = loadOrThrow(command.visitId());
+        if (isTerminalStatus(visit.status())) {
+            throw new DomainInvariantException(
+                    "VISIT_STATUS_TRANSITION_INVALID",
+                    "Visit cannot be modified from terminal status: " + visit.status()
+            );
+        }
+        if (command.status() != null && !isAllowedTransition(visit.status(), command.status())) {
+            throw new DomainInvariantException(
+                    "VISIT_STATUS_TRANSITION_INVALID",
+                    "Invalid visit status transition: " + visit.status() + " -> " + command.status()
+            );
+        }
         visit.updateScheduleOrStatus(command.slotStartAt(), command.slotEndAt(), command.status(), command.actorId());
         VisitRequest saved = visitRequestRepositoryPort.save(visit);
         recordAudit(saved.visitId().toString(), "VISIT_UPDATED", command.actorId(), Map.of("status", saved.status().name()));
@@ -117,6 +146,27 @@ public final class SchedulingApplicationService implements
 
     @Override
     public TimeSlot createTimeSlot(UUID propertyId, LocalDate date, String slot) {
+        propertyRepositoryPort.findById(propertyId)
+                .filter(p -> !p.isDeleted())
+                .orElseThrow(() -> new DomainInvariantException(
+                        "PROPERTY_NOT_FOUND",
+                        "Cannot create time slot for missing or deleted property: " + propertyId
+                ));
+        if (date.isBefore(LocalDate.now(ZoneOffset.UTC))) {
+            throw new DomainInvariantException(
+                    "TIME_SLOT_PAST_DATE_INVALID",
+                    "Time slot date must not be in the past"
+            );
+        }
+        resolveSlotBounds(date, slot); // validates HHmm-HHmm format and end > start
+        boolean duplicate = timeSlotRepositoryPort.findByPropertyId(propertyId).stream()
+                .anyMatch(existing -> existing.date().equals(date) && existing.slot().equals(slot));
+        if (duplicate) {
+            throw new DomainInvariantException(
+                    "TIME_SLOT_DUPLICATE",
+                    "A time slot already exists for this property, date, and slot: " + slot
+            );
+        }
         TimeSlot timeSlot = new TimeSlot(UUID.randomUUID(), propertyId, date, slot, TimeSlotStatus.AVAILABLE);
         return timeSlotRepositoryPort.save(timeSlot);
     }
@@ -128,13 +178,28 @@ public final class SchedulingApplicationService implements
 
     @Override
     public VisitRequest acquireLockAndCreateVisit(UUID timeSlotId, UUID tenantId) {
+        if (tenantId == null) {
+            throw new DomainInvariantException(
+                    "TENANT_ID_REQUIRED",
+                    "A valid tenant identifier is required to request a visit"
+            );
+        }
         TimeSlot timeSlot = timeSlotRepositoryPort.findById(timeSlotId)
                 .orElseThrow(() -> new DomainInvariantException(
                         "TIME_SLOT_NOT_FOUND",
                         "TimeSlot not found: " + timeSlotId
                 ));
 
-        if (timeSlot.status() == TimeSlotStatus.BOOKED || timeSlot.status() == TimeSlotStatus.CANCELLED) {
+        propertyRepositoryPort.findById(timeSlot.propertyId())
+                .filter(p -> !p.isDeleted())
+                .orElseThrow(() -> new DomainInvariantException(
+                        "PROPERTY_NOT_FOUND",
+                        "Cannot schedule visit for missing or deleted property: " + timeSlot.propertyId()
+                ));
+
+        if (timeSlot.status() == TimeSlotStatus.BOOKED
+                || timeSlot.status() == TimeSlotStatus.CANCELLED
+                || timeSlot.status() == TimeSlotStatus.LOCKED) {
             throw new DomainInvariantException(
                     "INV_03_SLOT_LOCKED",
                     "TimeSlot '" + timeSlotId + "' is no longer available for booking."
@@ -157,6 +222,14 @@ public final class SchedulingApplicationService implements
                             + visitLockPort.lockTtlMinutes() + " minutes."
             );
         }
+
+        timeSlotRepositoryPort.save(new TimeSlot(
+                timeSlot.timeSlotId(),
+                timeSlot.propertyId(),
+                timeSlot.date(),
+                timeSlot.slot(),
+                TimeSlotStatus.LOCKED
+        ));
 
         Instant lockExpiresAt = Instant.now().plusSeconds(visitLockPort.lockTtlSeconds());
         String lockKey = visitLockPort.buildLockKey(timeSlot.propertyId(), timeSlot.date(), timeSlot.slot());
@@ -184,36 +257,78 @@ public final class SchedulingApplicationService implements
         return saved;
     }
 
+    private static boolean isTerminalStatus(VisitStatus status) {
+        return status != null && TERMINAL_VISIT_STATUSES.contains(status);
+    }
+
+    private static boolean isAllowedTransition(VisitStatus current, VisitStatus next) {
+        if (current == next) {
+            return true;
+        }
+        return switch (current) {
+            case PENDING_PAYMENT -> Set.of(
+                    VisitStatus.REQUESTED,
+                    VisitStatus.CONFIRMED,
+                    VisitStatus.CANCELLED_BY_TENANT,
+                    VisitStatus.CANCELLED_BY_CLOSURE,
+                    VisitStatus.EXPIRED
+            ).contains(next);
+            case REQUESTED -> Set.of(
+                    VisitStatus.CONFIRMED,
+                    VisitStatus.CANCELLED_BY_TENANT,
+                    VisitStatus.CANCELLED_BY_LANDLORD,
+                    VisitStatus.CANCELLED_BY_CLOSURE,
+                    VisitStatus.EXPIRED
+            ).contains(next);
+            case CONFIRMED -> Set.of(
+                    VisitStatus.CHECKED_IN,
+                    VisitStatus.CANCELLED_BY_TENANT,
+                    VisitStatus.CANCELLED_BY_LANDLORD,
+                    VisitStatus.CANCELLED_BY_CLOSURE,
+                    VisitStatus.LANDLORD_NO_SHOW,
+                    VisitStatus.EXPIRED
+            ).contains(next);
+            default -> false;
+        };
+    }
+
     private static Instant[] resolveSlotBounds(LocalDate date, String slot) {
-        Instant fallbackStart = date.atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant fallbackEnd = fallbackStart.plus(30, ChronoUnit.MINUTES);
         if (slot == null || !slot.contains("-")) {
-            return new Instant[] { fallbackStart, fallbackEnd };
+            throw new DomainInvariantException("TIME_SLOT_FORMAT_INVALID", "Time slot must use HHmm-HHmm format");
         }
         String[] parts = slot.split("-", 2);
-        if (parts[0].length() == 4 && parts[1].length() == 4) {
-            try {
-                LocalTime start = LocalTime.parse(parts[0], SLOT_TIME_FMT);
-                LocalTime end = LocalTime.parse(parts[1], SLOT_TIME_FMT);
-                Instant startAt = date.atTime(start).toInstant(ZoneOffset.UTC);
-                Instant endAt = date.atTime(end).toInstant(ZoneOffset.UTC);
-                if (endAt.isAfter(startAt)) {
-                    return new Instant[] { startAt, endAt };
-                }
-            } catch (RuntimeException ignored) {
-                // Fall back to default 30-minute window when slot string is non-standard.
-            }
+        if (parts[0].length() != 4 || parts[1].length() != 4) {
+            throw new DomainInvariantException("TIME_SLOT_FORMAT_INVALID", "Time slot must use HHmm-HHmm format");
         }
-        return new Instant[] { fallbackStart, fallbackEnd };
+        try {
+            LocalTime start = LocalTime.parse(parts[0], SLOT_TIME_FMT);
+            LocalTime end = LocalTime.parse(parts[1], SLOT_TIME_FMT);
+            Instant startAt = date.atTime(start).toInstant(ZoneOffset.UTC);
+            Instant endAt = date.atTime(end).toInstant(ZoneOffset.UTC);
+            if (!endAt.isAfter(startAt)) {
+                throw new DomainInvariantException("TIME_SLOT_RANGE_INVALID", "Time slot end time must be after start time");
+            }
+            return new Instant[] { startAt, endAt };
+        } catch (DomainInvariantException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            throw new DomainInvariantException("TIME_SLOT_FORMAT_INVALID", "Time slot must use HHmm-HHmm format");
+        }
     }
 
     private VisitRequest loadOrThrow(UUID visitId) {
-        return visitRequestRepositoryPort.findById(visitId)
-                .filter(v -> !v.isDeleted())
+        VisitRequest visit = visitRequestRepositoryPort.findById(visitId)
                 .orElseThrow(() -> new DomainInvariantException(
                         "VISIT_NOT_FOUND",
                         "VisitRequest not found: " + visitId
                 ));
+        if (visit.isDeleted()) {
+            throw new DomainInvariantException(
+                    "VISIT_DELETED",
+                    "VisitRequest is deleted: " + visitId
+            );
+        }
+        return visit;
     }
 
     private void recordAudit(String aggregateId, String eventType, String actorId, Map<String, Object> metadata) {

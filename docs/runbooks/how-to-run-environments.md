@@ -1,0 +1,333 @@
+# ESPACIO Step-by-Step Environment Setup & Runbook (Local, QA & Production)
+
+- **Jira Ticket:** [GPWP-136](https://sistemas-uce.atlassian.net/browse/GPWP-136)
+- **Owner:** Jhostin Molina
+- **Last Updated:** 2026-12-14
+- **Goal:** Provide a complete, zero-guesswork walkthrough so any developer, QA engineer, or instructor can clone, configure, start, deploy, and verify `WP_espacio_app` across **Local**, **QA**, and **Production**.
+- **Related Release Runbook:** [`docs/runbooks/live-release-qa-to-main.md`](./live-release-qa-to-main.md)
+
+---
+
+## 1. Prerequisites & Initial Clone (Step 0)
+
+Before starting any environment, verify you have the required tools installed on your machine:
+
+```bash
+node -v                  # Required: v22+
+pnpm -v                  # Required: 9.15.0 (matches CI)
+java -version            # Required: Java 21 LTS
+mvn -v                   # Required: Maven 3.9+
+docker --version         # Required for local containers & EC2 deployments
+docker compose version   # Required: Docker Compose v2
+```
+
+If `pnpm` is not installed (or is a different version), enable it with Corepack:
+```bash
+corepack enable
+corepack prepare pnpm@9.15.0 --activate
+```
+
+### Step 0 — Clone the Repository & Install Workspace Dependencies
+Run these commands once from your terminal:
+```bash
+git clone https://github.com/RodARWx/WP_espacio_app.git
+cd WP_espacio_app
+git checkout develop
+pnpm install
+```
+> **Expected result:** `pnpm install` finishes without dependency errors across all `apps/*` and `packages/*` workspaces.
+
+---
+
+## 2. Environment Comparison Matrix
+
+| Attribute | Local (`local`) | QA / Staging (`qa`) | Production (`prod`) |
+|---|---|---|---|
+| **Source Git Branch** | `develop` / `feature/GPWP-*` | `qa` | `main` |
+| **Spring Boot Profile** | `local` | `qa` | `prod` |
+| **Docker Compose File** | `infra/docker/docker-compose.local.yml` | `infra/aws/docker-compose.qa.yml` | `infra/aws/docker-compose.prod.yml` |
+| **Deployment Method** | Local terminal + Docker Desktop | `.github/workflows/cd-qa-deploy.yml` | `.github/workflows/cd-prod-deploy.yml` |
+| **DockerHub Tags** | Built locally (optional) | `espacioapp-qa-*:qa-latest` | `espacioapp-prod-*:prod-latest` |
+| **Swagger / OpenAPI** | Public (`swagger-public: true`) | Public (`swagger-public: true`) | Protected (`swagger-public: false`, `ROLE_ADMIN` JWT only) |
+| **Postman Environment** | `LOCAL.postman_environment.json` | `QA.postman_environment.json` | `PROD.postman_environment.json` |
+
+---
+
+## 3. Running Locally (`local`) — Step-by-Step
+
+Follow Steps 1 through 8 **in order**. Make sure **Docker Desktop is running** before Step 2.
+
+### Step 1 — Create Your Local `.env` Files
+Never commit `.env` files to Git. Copy the templates first:
+
+**Windows PowerShell:**
+```powershell
+Copy-Item infra/docker/.env.example infra/docker/.env
+Copy-Item apps/shell/.env.example apps/shell/.env
+Copy-Item infra/keycloak/.env.example infra/keycloak/.env
+```
+
+**macOS / Linux (Bash):**
+```bash
+cp infra/docker/.env.example infra/docker/.env
+cp apps/shell/.env.example apps/shell/.env
+cp infra/keycloak/.env.example infra/keycloak/.env
+```
+
+Open `infra/docker/.env` and replace the `change_me_*` placeholders with your local passwords:
+- **MySQL 8.4:** `MYSQL_PORT` (`3306`), `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE` (`espacio_db`), `MYSQL_USER` (`espacio_user`), `MYSQL_PASSWORD`
+- **MongoDB 7.0:** `MONGO_PORT` (`27017`), `MONGO_INITDB_ROOT_USERNAME` (`espacio_mongo`), `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DATABASE` (`espacio_docs`)
+- **Redis 7.2:** `REDIS_PORT` (`6379`), `REDIS_PASSWORD`
+- **Qdrant:** `QDRANT_HTTP_PORT` (`6333`), `QDRANT_GRPC_PORT` (`6334`)
+- **Keycloak 26:** `KEYCLOAK_PORT` (`8443`), `KEYCLOAK_ADMIN` (`admin`), `KEYCLOAK_ADMIN_PASSWORD`
+- **n8n:** `N8N_PORT` (`5678`), `N8N_USER` (`admin`), `N8N_PASSWORD`, `N8N_ENCRYPTION_KEY`
+
+Open `apps/shell/.env` and confirm local URLs match your setup:
+- `VITE_API_GATEWAY_URL=http://localhost:8080`
+- `VITE_MF_CATALOG_URL=http://localhost:5001/remoteEntry.js`
+
+---
+
+### Step 2 — Start Local Databases & Infrastructure Containers
+Run from the repository root:
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local.yml up -d
+```
+
+*(Optional)* If you also want to test the local Nginx load balancer and gateway replicas:
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local.yml --profile lb up -d
+```
+
+Check that the containers are up and healthy:
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local.yml ps
+```
+
+| Service | Container Name | Host Port | Local Purpose |
+|---|---|---|---|
+| MySQL 8.4 | `espacio-mysql` | `3306` | Relational database (`espacio_db`) |
+| MongoDB 7.0 | `espacio-mongodb` | `27017` | Document & audit database (`espacio_docs`) |
+| Redis 7.2 | `espacio-redis` | `6379` | 10-min distributed TimeSlot locks |
+| Qdrant | `espacio-qdrant` | `6333` / `6334` | Vector store (optional RAG experiments) |
+| Keycloak 26 | `espacio-keycloak` | `8443` | OIDC / PKCE identity provider (`start-dev`) |
+| n8n | `espacio-n8n` | `5678` | Automation workflows |
+| Nginx LB (`--profile lb`) | `espacio-nginx-lb` | `8090` (replicas `8081`, `8082`) | Local load balancer simulation |
+
+---
+
+### Step 3 — Start the Spring Boot Backend (Terminal 1)
+`apps/backend` is a multi-module Maven reactor (`domain`, `application`, `scheduling-lock`, `infrastructure`), and the Spring Boot runnable app lives inside `infrastructure`. Therefore, run with `-pl infrastructure -am`:
+
+```bash
+mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+> **Expected result:** Spring Boot starts on port **`8080`** (`Started EspacioBackendApplication`).
+
+Verify the backend is healthy in another terminal (or browser):
+```bash
+curl -sf http://localhost:8080/actuator/health
+```
+- Expected response: `{"status":"UP",...}`
+- Swagger UI (public in `local`): `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+---
+
+### Step 4 — *(Optional)* Start the API Gateway (Terminal 2)
+Both `apps/backend` and `apps/api-gateway` default to `SERVER_PORT=8080`. If you run the API Gateway on the same machine alongside the Backend, assign it a separate port (for example `8085`):
+
+**Windows PowerShell:**
+```powershell
+$env:SERVER_PORT = "8085"
+mvn -f apps/api-gateway/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+**macOS / Linux (Bash):**
+```bash
+SERVER_PORT=8085 mvn -f apps/api-gateway/pom.xml spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+Verify Gateway health:
+```bash
+curl -sf http://localhost:8085/actuator/health
+```
+
+---
+
+### Step 5 — Start the Frontend Apps in Order (Terminals 3 to 6)
+Because `shell` loads `mf-catalog` via Vite Module Federation (`http://localhost:5001/remoteEntry.js`), **start `@espacio/mf-catalog` before opening `shell`**:
+
+1. **Terminal 3 — Catalog Remote Microfrontend (`@espacio/mf-catalog`, port `5001`):**
+   ```bash
+   pnpm --filter @espacio/mf-catalog run dev
+   ```
+   > Wait until Vite prints `http://localhost:5001/`.
+
+2. **Terminal 4 — React Host Shell (`shell`, port `5000`):**
+   ```bash
+   pnpm --filter shell run dev -- --host 0.0.0.0
+   ```
+   > Open `http://localhost:5000` in your browser.
+
+3. **Terminal 5 *(Optional)* — Public QR Astro Site (`@espacio/public-qr`, port `4321`):**
+   ```bash
+   pnpm --filter @espacio/public-qr run dev
+   ```
+   > Open `http://localhost:4321` in your browser.
+
+4. **Terminal 6 *(Optional)* — UI Design System Storybook (`@espacio/ui`, port `6006`):**
+   ```bash
+   pnpm --filter @espacio/ui run storybook
+   ```
+   > Open `http://localhost:6006` in your browser.
+
+---
+
+### Step 6 — *(Optional)* Run Mobile or Desktop Wrappers
+- **Mobile (Capacitor Android):**
+  ```bash
+  pnpm --filter @espacio/mobile run build
+  npx cap sync android
+  npx cap run android
+  ```
+- **Desktop (Electron):**
+  ```bash
+  pnpm --filter @espacio/desktop run build
+  pnpm --filter @espacio/desktop run electron:dev
+  ```
+
+---
+
+### Step 7 — Run Local Verification Suites
+Before opening a Pull Request, verify all checks pass locally:
+```bash
+# 1. Lint, build, and unit tests across JS/TS workspaces
+pnpm turbo run lint build test
+
+# 2. Security guard unit tests (OWASP + SSRF)
+node --test infra/security/*.test.mjs
+
+# 3. Java 21 Maven unit, security & hexagonal architecture tests
+mvn -B test
+```
+> **Expected result:** All Turborepo tasks succeed, `node --test` passes 9/9 assertions, and `mvn -B test` reports `BUILD SUCCESS`.
+
+---
+
+### Step 8 — Stop or Reset Local Containers
+```bash
+# Stop containers while keeping database data
+docker compose -f infra/docker/docker-compose.local.yml down
+
+# Stop containers AND delete database volumes (clean reset)
+docker compose -f infra/docker/docker-compose.local.yml down -v
+```
+
+---
+
+## 4. Running / Deploying QA (`qa`) — Step-by-Step
+
+The QA environment runs on **AWS S3** (static frontends) + **AWS EC2 behind ALB** (`infra/aws/docker-compose.qa.yml`).
+
+### Option A — Automated Deployment via GitHub Actions (`cd-qa-deploy.yml`)
+
+1. **Verify GitHub Secrets & Variables exist in the `qa` environment:**
+   - **Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` (AWS Academy temporary token), `AWS_REGION`, `QA_S3_SHELL_BUCKET`, `QA_S3_PUBLIC_QR_BUCKET`, `QA_EC2_HOST`, `QA_EC2_USER`, `QA_EC2_SSH_KEY`, `TURBO_TOKEN`, `TURBO_TEAM`.
+   - **Variables:** `QA_API_GATEWAY_URL`.
+2. **Trigger the QA deployment:**
+   - Either merge an approved PR from `develop` into `qa`, **or**
+   - Go to GitHub **Actions → `QA Deploy to AWS EC2` → `Run workflow`** on branch `qa`.
+3. **Monitor the 3 pipeline jobs:**
+   - `build-and-push-qa-images`: pushes `espacioapp-qa-backend`, `espacioapp-qa-shell`, and `espacioapp-qa-public-qr` (`qa-<sha>` and `qa-latest`) to DockerHub.
+   - `deploy-qa-s3`: builds `shell` and `@espacio/public-qr` with `VITE_API_GATEWAY_URL` and syncs `dist/` to QA S3 buckets.
+   - `deploy-qa-ec2`: SSHs into `/opt/espacio`, pulls `origin/qa`, runs `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull && up -d --remove-orphans`, and verifies `127.0.0.1:8080/actuator/health` and `127.0.0.1:80/healthz`.
+4. **Verify QA post-deploy:**
+   - Check `/actuator/health` and `/healthz` return `200`.
+   - Open QA Swagger UI (`/swagger-ui/index.html`, public in `qa` per `application-qa.yml`).
+   - Run smoke requests using `packages/contracts/postman/QA.postman_environment.json`.
+
+### Option B — Manual Startup / Recovery on QA EC2 via SSH
+If you need to restart or inspect QA directly on the EC2 server:
+1. **Connect to the QA EC2 host:**
+   ```bash
+   ssh -i <path-to-qa-key.pem> <QA_EC2_USER>@<QA_EC2_HOST>
+   ```
+2. **Confirm `/opt/espacio/.env` has all required runtime variables:**
+   `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DATABASE`, `REDIS_PASSWORD`, `SENTRY_DSN`, `KEYCLOAK_JWKS_URI`.
+3. **Pull latest `qa` code & restart the Docker stack:**
+   ```bash
+   cd /opt/espacio
+   git pull origin qa
+   export DOCKERHUB_USERNAME="<your-dockerhub-username>"
+   docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull
+   docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml up -d --remove-orphans
+   ```
+4. **Verify running containers, logs, and health endpoints:**
+   ```bash
+   docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
+   curl -sf http://127.0.0.1:8080/actuator/health
+   curl -sf http://127.0.0.1:80/healthz
+   docker logs --tail=200 espacio-qa-backend
+   docker stats --no-stream
+   ```
+
+---
+
+## 5. Running / Deploying Production (`prod`) — Step-by-Step
+
+Production follows the **Dual PR Gate** from `qa` → `main` (see [`docs/runbooks/live-release-qa-to-main.md`](./live-release-qa-to-main.md)).
+
+### Option A — Automated Release via GitHub Actions (`cd-prod-deploy.yml`)
+
+1. **Pre-release checks:**
+   - Confirm QA smoke tests passed and no blocking defects remain.
+   - Confirm GitHub `prod` secrets/variables are current (especially `AWS_SESSION_TOKEN` if using AWS Academy, plus `PROD_S3_SHELL_BUCKET`, `PROD_S3_PUBLIC_QR_BUCKET`, `PROD_EC2_HOST`, `PROD_EC2_USER`, `PROD_EC2_SSH_KEY`, and `vars.PROD_API_GATEWAY_URL`).
+2. **Promote `qa` → `main`:**
+   - Open and approve the release PR `qa -> main` (with SOLID checklist & required CI checks green) and merge it to `main` (or trigger `PROD Deploy to AWS S3 & EC2` via `workflow_dispatch`).
+3. **Wait for `.github/workflows/cd-prod-deploy.yml` to finish:**
+   - `build-and-push-prod-images` → `prod-<sha>` and `prod-latest`
+   - `deploy-prod-s3` → S3 static sync for `shell` and `@espacio/public-qr`
+   - `deploy-prod-ec2` → SSH pull & `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans` (`SPRING_PROFILES_ACTIVE=prod`)
+4. **Verify Production Security & Health:**
+   - `/actuator/health` (`:8080`) and `/healthz` (`:80`) return `200`.
+   - **Critical PROD security check (`application-prod.yml`):** `espacio.security.swagger-public` is `false`. Verify unauthenticated `GET /v3/api-docs` returns **`401 Unauthorized`** (only `ROLE_ADMIN` JWTs are allowed; `ROLE_VISITOR`/`ROLE_OWNER` receive `403 Forbidden`).
+5. **Tag the release on `main`:**
+   ```bash
+   git checkout main
+   git pull origin main
+   git tag -a v1.0.0 -m "Release v1.0.0: ESPACIO Production"
+   git push origin v1.0.0
+   ```
+
+### Option B — Manual Recovery on PROD EC2 via SSH & Rollback
+```bash
+ssh -i <path-to-prod-key.pem> <PROD_EC2_USER>@<PROD_EC2_HOST>
+cd /opt/espacio
+git pull origin main
+export DOCKERHUB_USERNAME="<your-dockerhub-username>"
+docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml pull
+docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans
+docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
+
+# Health & PROD Swagger lockdown check (expected HTTP status: 401)
+curl -sf http://127.0.0.1:8080/actuator/health
+curl -sf http://127.0.0.1:80/healthz
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/v3/api-docs
+```
+If a production regression occurs, follow the `git revert` and hotfix procedure in [`docs/runbooks/live-release-qa-to-main.md`](./live-release-qa-to-main.md).
+
+---
+
+## 6. Troubleshooting Common Mistakes
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `docker compose up` fails or warns about blank variables | `.env` file missing or `--env-file` omitted | Create `infra/docker/.env` (or `/opt/espacio/.env`) from `.env.example` and pass `--env-file`. |
+| `mvn -f apps/backend/pom.xml spring-boot:run` fails on parent POM | `spring-boot-maven-plugin` is configured in `infrastructure` module | Run `mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run -Dspring-boot.run.profiles=local`. |
+| `Port 8080 was already in use` locally | Both Backend and API Gateway default to `8080` | Set `$env:SERVER_PORT = "8085"` (or `SERVER_PORT=8085`) before starting `apps/api-gateway`. |
+| `shell` fails to load catalog remote in browser | `@espacio/mf-catalog` is not running on port `5001` | Start `pnpm --filter @espacio/mf-catalog run dev` before opening `http://localhost:5000`. |
+| `pnpm --filter @espacio/shell` finds no package | Package name in `apps/shell/package.json` is `"shell"` | Use `pnpm --filter shell run dev -- --host 0.0.0.0`. |
+| GitHub Actions S3 step fails with `ExpiredToken` | AWS Academy temporary credentials expired | Rotate `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` in GitHub Secrets. |
+| `GET /v3/api-docs` returns `401` in PROD | Expected behavior (`swagger-public: false`) | Authenticate with a `ROLE_ADMIN` Keycloak JWT or use QA/Local for Swagger. |

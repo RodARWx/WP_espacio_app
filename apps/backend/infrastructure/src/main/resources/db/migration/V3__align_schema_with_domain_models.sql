@@ -41,4 +41,3 @@ ALTER TABLE bookings
     ADD COLUMN notes TEXT NULL COMMENT 'Visit scheduling notes' AFTER visitor_name,
     ADD COLUMN lock_ttl_minutes INT NOT NULL DEFAULT 0 COMMENT 'Redis lock TTL in minutes' AFTER lock_expires_at,
     ADD COLUMN lock_key VARCHAR(255) NULL COMMENT 'Redis distributed lock key' AFTER lock_ttl_minutes;
-
