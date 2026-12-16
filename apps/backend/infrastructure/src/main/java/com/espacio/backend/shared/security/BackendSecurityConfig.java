@@ -2,6 +2,7 @@ package com.espacio.backend.shared.security;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -22,6 +23,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -43,8 +47,10 @@ public class BackendSecurityConfig {
     ) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> {
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/webhooks/stripe").permitAll();
@@ -55,10 +61,41 @@ public class BackendSecurityConfig {
                         auth.requestMatchers(SWAGGER_PATHS).hasRole("ADMIN");
                     }
 
+                    // Evaluación Space-Fit (TENANT/LANDLORD/ADMIN) - must precede generic property POST rule
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/properties/*/space-fit")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+
+                    // Gestión de inmuebles y franjas horarias (LANDLORD/ADMIN)
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/properties/*/publish")
-                            .hasAnyRole("OWNER", "ADMIN");
+                            .hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/properties/*/time-slots")
+                            .hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/properties/**")
+                            .hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+                    auth.requestMatchers(HttpMethod.PUT, "/api/v1/properties/**")
+                            .hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+                    auth.requestMatchers(HttpMethod.DELETE, "/api/v1/properties/**")
+                            .hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+
+                    // Lectura autenticada de propiedades y slots
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/properties/**").authenticated();
+
+                    // Gestión de visitas/reservas (TENANT/LANDLORD/ADMIN)
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/time-slots/*/visit-requests")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/visits/**")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/visits/**")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+                    auth.requestMatchers(HttpMethod.PATCH, "/api/v1/visits/**")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+                    auth.requestMatchers(HttpMethod.DELETE, "/api/v1/visits/**")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+
+                    // Compat legacy paths (normalized to 3-role model + aliases)
                     auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
-                    auth.requestMatchers("/api/v1/owner/**").hasAnyRole("OWNER", "ADMIN");
+                    auth.requestMatchers("/api/v1/owner/**").hasAnyRole("LANDLORD", "ADMIN", "OWNER");
+
                     auth.requestMatchers("/api/v1/**").authenticated();
                     auth.anyRequest().authenticated();
                 })
@@ -71,6 +108,19 @@ public class BackendSecurityConfig {
         }
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource(BackendSecurityProperties securityProperties) {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(securityProperties.cors().allowedOrigins());
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-User-Id", "X-Tenant-ID"));
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     static Converter<Jwt, AbstractAuthenticationToken> keycloakJwtAuthenticationConverter() {
@@ -88,7 +138,7 @@ public class BackendSecurityConfig {
         if (realmAccess != null && realmAccess.get("roles") instanceof Collection<?> realmRoles) {
             for (Object role : realmRoles) {
                 if (role != null) {
-                    authorities.add(new SimpleGrantedAuthority("ROLE_" + role.toString().toUpperCase()));
+                    addNormalizedRole(authorities, role.toString());
                 }
             }
         }
@@ -100,9 +150,27 @@ public class BackendSecurityConfig {
             return;
         }
         for (String role : roles) {
-            if (role != null && !role.isBlank()) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_" + role.trim().toUpperCase()));
-            }
+            addNormalizedRole(authorities, role);
         }
+    }
+
+    private static void addNormalizedRole(Set<GrantedAuthority> authorities, String role) {
+        if (role == null || role.isBlank()) {
+            return;
+        }
+        String normalized = normalizeRole(role.trim().toUpperCase());
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + normalized));
+    }
+
+    /**
+     * Canonical roles: LANDLORD, TENANT, ADMIN.
+     * Backward-compat aliases: OWNER -> LANDLORD, VISITOR -> TENANT.
+     */
+    static String normalizeRole(String roleUpperCase) {
+        return switch (roleUpperCase) {
+            case "OWNER" -> "LANDLORD";
+            case "VISITOR" -> "TENANT";
+            default -> roleUpperCase;
+        };
     }
 }
