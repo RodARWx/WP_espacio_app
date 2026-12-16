@@ -1,4 +1,4 @@
-import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
+import { Badge, Button, Card, ESPACIO_THEME_TOKENS, Input } from "@espacio/ui";
 import { usePropertyCatalog } from "../hooks/usePropertyCatalog";
 import type { CatalogRepository } from "../ports/CatalogRepository";
 
@@ -25,65 +25,42 @@ export function PropertyCatalogView({ repository }: PropertyCatalogViewProps) {
   } = usePropertyCatalog(repository);
 
   return (
-    <section
-      data-testid="property-catalog-view"
-      style={{
-        padding: "1rem 1.25rem",
-        borderRadius: "0.75rem",
-        border: `1px solid ${ESPACIO_THEME_TOKENS.border}`,
-        backgroundColor: ESPACIO_THEME_TOKENS.surface,
-        marginBottom: "1.25rem",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          marginBottom: "0.85rem",
-        }}
-      >
-        <div>
-          <h2 style={{ margin: 0, fontSize: "1.1rem", color: ESPACIO_THEME_TOKENS.primary }}>
-            Live Property Catalog
-          </h2>
-          <small style={{ color: ESPACIO_THEME_TOKENS.muted }}>
-            Gateway <code>/api/v1/properties</code> &bull; Total: {totalElements}
-          </small>
-        </div>
+    <section data-testid="property-catalog-view" style={{ marginBottom: "1.25rem" }}>
+      <Card>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: "0.75rem",
+            marginBottom: "0.85rem",
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0, fontSize: "1.1rem", color: ESPACIO_THEME_TOKENS.primary }}>
+              Live Property Catalog
+            </h2>
+            <small style={{ color: ESPACIO_THEME_TOKENS.muted }}>
+              Gateway <code>/api/v1/properties</code> &bull; Total: {totalElements}
+            </small>
+          </div>
 
-        <div style={{ display: "flex", gap: "0.5rem" }}>
-          <input
-            type="search"
-            aria-label="Filter by zone"
-            placeholder="Filter by zone (e.g. Quito Norte)"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              padding: "0.35rem 0.6rem",
-              borderRadius: "0.4rem",
-              border: `1px solid ${ESPACIO_THEME_TOKENS.border}`,
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            style={{
-              backgroundColor: ESPACIO_THEME_TOKENS.primary,
-              color: ESPACIO_THEME_TOKENS.surface,
-              border: "none",
-              borderRadius: "0.4rem",
-              padding: "0.35rem 0.75rem",
-              cursor: "pointer",
-              fontSize: "0.8rem",
-            }}
-          >
-            Refresh
-          </button>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: "0.5rem" }}>
+            <Input
+              id="catalog-zone-filter"
+              label="Filter by zone"
+              type="search"
+              aria-label="Filter by zone"
+              placeholder="Filter by zone (e.g. Quito Norte)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <Button type="button" variant="primary" size="sm" onClick={() => void refresh()}>
+              Refresh
+            </Button>
+          </div>
         </div>
-      </div>
 
       {isLoading && (
         <p style={{ color: ESPACIO_THEME_TOKENS.muted, margin: 0 }}>
@@ -138,7 +115,7 @@ export function PropertyCatalogView({ repository }: PropertyCatalogViewProps) {
                     {item.title ?? item.propertyId}
                   </strong>
                   <div style={{ fontSize: "0.8rem", color: ESPACIO_THEME_TOKENS.muted }}>
-                    Zone: {item.zone ?? "N/A"} &bull; Status: {item.status}
+                    Zone: {item.zone ?? "N/A"} &bull; <Badge tone="neutral">{item.status}</Badge>
                   </div>
                 </div>
                 {typeof item.monthlyRent === "number" && (
@@ -151,6 +128,7 @@ export function PropertyCatalogView({ repository }: PropertyCatalogViewProps) {
           })}
         </ul>
       )}
+      </Card>
     </section>
   );
 }

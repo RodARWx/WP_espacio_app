@@ -21,11 +21,11 @@ Astro.response.status = result.status;
     result.status === 200 ? (
       <article
         data-testid="qr-listing-sheet"
-        style="background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
+        class="espacio-card"
       >
         <div style="display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap;">
           <div>
-            <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--espacio-accent); text-transform: uppercase; letter-spacing: 0.05em;">
+            <span class="espacio-badge espacio-badge--neutral">
               QR Code: {result.listing.code}
             </span>
             <h1 style="margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);">
@@ -74,13 +74,15 @@ Astro.response.status = result.status;
         <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
           <a
             href={`/booking?code=${encodeURIComponent(result.listing.code)}`}
-            style="background: var(--espacio-primary); color: #ffffff; padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;"
+            class="espacio-button espacio-button--primary"
+            style="text-decoration: none;"
           >
             Schedule Verified Visit
           </a>
           <a
             href="/"
-            style="border: 1px solid var(--espacio-border); color: var(--espacio-primary); padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;"
+            class="espacio-button espacio-button--secondary"
+            style="text-decoration: none;"
           >
             Back to Directory
           </a>
@@ -90,9 +92,10 @@ Astro.response.status = result.status;
       <section
         data-testid="qr-not-found"
         role="alert"
-        style="background: var(--espacio-surface); border: 1px solid #fca5a5; border-radius: 0.75rem; padding: 2rem;"
+        class="espacio-card"
+        style="border-color: var(--espacio-danger);"
       >
-        <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;">
+        <span class="espacio-badge espacio-badge--danger">
           HTTP 404 &bull; Invalid or Expired QR
         </span>
         <h1 style="margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);">

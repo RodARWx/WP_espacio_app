@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { Badge, Button, Card, Input, Select, Toast } from "@espacio/ui";
 import {
   VISIT_TIME_SLOTS,
   visitSchedulingSchema,
@@ -117,223 +118,145 @@ export function VisitSchedulingView({
   };
 
   return (
-    <section
-      aria-label="Visit Scheduling"
-      style={{
-        padding: "1.25rem",
-        borderRadius: "0.75rem",
-        border: `1px solid ${vm.tokens.border}`,
-        backgroundColor: vm.tokens.surface,
-        marginBottom: "1.5rem",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "0.5rem",
-          marginBottom: "0.5rem",
-        }}
-      >
-        <h2 style={{ margin: 0, color: vm.tokens.primary }}>Schedule Visit</h2>
-        <span
-          data-testid="visit-network-indicator"
+    <section aria-label="Visit Scheduling" style={{ marginBottom: "1.5rem" }}>
+      <Card>
+        <div
           style={{
-            fontSize: "0.75rem",
-            fontWeight: 600,
-            padding: "0.2rem 0.6rem",
-            borderRadius: "9999px",
-            color: vm.tokens.surface,
-            backgroundColor:
-              vm.isOnline && !vm.isQueuedOffline
-                ? vm.tokens.accent
-                : vm.tokens.danger,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: "0.5rem",
+            marginBottom: "0.5rem",
           }}
         >
-          {vm.isQueuedOffline || !vm.isOnline
-            ? "Queued offline — will sync automatically when reconnected"
-            : "Online"}
-        </span>
-      </div>
-      <p style={{ color: vm.tokens.muted, marginTop: 0 }}>
-        Book a verified visit for an existing property. Fields marked with * are required.
-      </p>
+          <h2 style={{ margin: 0, color: vm.tokens.primary }}>Schedule Visit</h2>
+          <span data-testid="visit-network-indicator">
+            <Badge tone={vm.isQueuedOffline || !vm.isOnline ? "danger" : "success"}>
+              {vm.isQueuedOffline || !vm.isOnline
+                ? "Queued offline — will sync automatically when reconnected"
+                : "Online"}
+            </Badge>
+          </span>
+        </div>
+        <p style={{ color: vm.tokens.muted, marginTop: 0 }}>
+          Book a verified visit for an existing property. Fields marked with * are required.
+        </p>
 
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Property *</span>
-          <select
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate style={{ display: "grid", gap: "0.75rem" }}>
+          <Select
+            id="visit-property-select"
+            label="Property *"
             aria-label="Property"
+            options={[
+              { value: "", label: "Select an existing property" },
+              ...properties.map((p) => ({ value: p.id, label: p.label })),
+            ]}
+            error={form.formState.errors.propertyId?.message}
             {...form.register("propertyId")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-          >
-            <option value="">Select an existing property</option>
-            {properties.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.label}
-              </option>
-            ))}
-          </select>
-          {form.formState.errors.propertyId && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.propertyId.message}
-            </small>
-          )}
-        </label>
+          />
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Visit date *</span>
-          <input
+          <Input
+            id="visit-date-input"
+            label="Visit date *"
             aria-label="Visit date"
             type="date"
+            error={form.formState.errors.visitDate?.message}
             {...form.register("visitDate")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
           />
-          {form.formState.errors.visitDate && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.visitDate.message}
-            </small>
-          )}
-        </label>
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Time slot *</span>
-          <select
+          <Select
+            id="visit-slot-select"
+            label="Time slot *"
             aria-label="Time slot"
+            options={VISIT_TIME_SLOTS.map((slot) => ({ value: slot, label: slot }))}
+            error={form.formState.errors.timeSlot?.message}
             {...form.register("timeSlot")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-          >
-            {VISIT_TIME_SLOTS.map((slot) => (
-              <option key={slot} value={slot}>
-                {slot}
-              </option>
-            ))}
-          </select>
-          {form.formState.errors.timeSlot && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.timeSlot.message}
-            </small>
-          )}
-        </label>
+          />
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Full name *</span>
-          <input
+          <Input
+            id="visit-name-input"
+            label="Full name *"
             aria-label="Full name"
             type="text"
+            error={form.formState.errors.visitorName?.message}
             {...form.register("visitorName")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
           />
-          {form.formState.errors.visitorName && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.visitorName.message}
-            </small>
-          )}
-        </label>
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Email *</span>
-          <input
+          <Input
+            id="visit-email-input"
+            label="Email *"
             aria-label="Email"
             type="email"
+            error={form.formState.errors.visitorEmail?.message}
             {...form.register("visitorEmail")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
           />
-          {form.formState.errors.visitorEmail && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.visitorEmail.message}
-            </small>
-          )}
-        </label>
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Phone *</span>
-          <input
+          <Input
+            id="visit-phone-input"
+            label="Phone *"
             aria-label="Phone"
             type="tel"
             placeholder="+593 99 999 9999"
+            error={form.formState.errors.visitorPhone?.message}
             {...form.register("visitorPhone")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
           />
-          {form.formState.errors.visitorPhone && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.visitorPhone.message}
-            </small>
-          )}
-        </label>
 
-        <label style={{ display: "block", marginBottom: "0.75rem" }}>
-          <span>Notes (optional)</span>
-          <textarea
-            aria-label="Notes"
-            rows={3}
-            {...form.register("notes")}
-            style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-          />
-          {form.formState.errors.notes && (
-            <small role="alert" style={{ color: vm.tokens.danger }}>
-              {form.formState.errors.notes.message}
-            </small>
-          )}
-        </label>
+          <div className="espacio-field">
+            <label className="espacio-field__label" htmlFor="visit-notes-input">
+              Notes (optional)
+            </label>
+            <textarea
+              id="visit-notes-input"
+              aria-label="Notes"
+              rows={3}
+              className="espacio-field__control"
+              {...form.register("notes")}
+            />
+            {form.formState.errors.notes && (
+              <small role="alert" className="espacio-field__error">
+                {form.formState.errors.notes.message}
+              </small>
+            )}
+          </div>
 
-        <button
-          type="submit"
-          disabled={vm.status === "submitting"}
-          style={{
-            backgroundColor: vm.tokens.accent,
-            color: vm.tokens.surface,
-            border: "none",
-            borderRadius: "0.5rem",
-            padding: "0.65rem 1rem",
-            cursor: vm.status === "submitting" ? "wait" : "pointer",
-          }}
-        >
-          {vm.status === "submitting" ? "Scheduling..." : "Schedule visit"}
-        </button>
-      </form>
+          <div>
+            <Button type="submit" variant="primary" disabled={vm.status === "submitting"}>
+              {vm.status === "submitting" ? "Scheduling..." : "Schedule visit"}
+            </Button>
+          </div>
+        </form>
 
-      {vm.status === "queued" && (
-        <div
-          data-testid="visit-scheduling-queued"
-          role="status"
-          style={{
-            marginTop: "0.75rem",
-            padding: "0.75rem",
-            border: `1px solid ${vm.tokens.border}`,
-            borderRadius: "0.5rem",
-            color: vm.tokens.primary,
-          }}
-        >
-          <strong>Queued offline — will sync automatically when reconnected</strong>
-        </div>
-      )}
+        {vm.status === "queued" && (
+          <div data-testid="visit-scheduling-queued" style={{ marginTop: "0.75rem" }}>
+            <Toast tone="warning" message="Queued offline — will sync automatically when reconnected" />
+          </div>
+        )}
 
-      {vm.status === "error" && vm.error && (
-        <p role="alert" style={{ color: vm.tokens.danger, marginTop: "0.75rem" }}>
-          {vm.error}
-        </p>
-      )}
-
-      {vm.status === "success" && vm.result && (
-        <div
-          data-testid="visit-scheduling-success"
-          style={{
-            marginTop: "0.75rem",
-            padding: "0.75rem",
-            border: `1px solid ${vm.tokens.accent}`,
-            borderRadius: "0.5rem",
-          }}
-        >
-          <strong style={{ color: vm.tokens.accent }}>Visit scheduled</strong>
-          <p style={{ margin: "0.25rem 0 0 0" }}>
-            Visit {vm.result.visitId} for property {vm.result.propertyId} on {vm.result.visitDate} ({vm.result.timeSlot}).
+        {vm.status === "error" && vm.error && (
+          <p role="alert" className="espacio-field__error" style={{ marginTop: "0.75rem" }}>
+            {vm.error}
           </p>
-          {submittedEmail && <p style={{ margin: "0.25rem 0 0 0" }}>Confirmation target: {submittedEmail}</p>}
-        </div>
-      )}
+        )}
+
+        {vm.status === "success" && vm.result && (
+          <div
+            data-testid="visit-scheduling-success"
+            style={{
+              marginTop: "0.75rem",
+              padding: "0.75rem",
+              border: `1px solid ${vm.tokens.accent}`,
+              borderRadius: "0.5rem",
+            }}
+          >
+            <Toast tone="success" message="Visit scheduled" />
+            <p style={{ margin: "0.5rem 0 0 0" }}>
+              Visit {vm.result.visitId} for property {vm.result.propertyId} on {vm.result.visitDate} ({vm.result.timeSlot}).
+            </p>
+            {submittedEmail && <p style={{ margin: "0.25rem 0 0 0" }}>Confirmation target: {submittedEmail}</p>}
+          </div>
+        )}
+      </Card>
     </section>
   );
 }
