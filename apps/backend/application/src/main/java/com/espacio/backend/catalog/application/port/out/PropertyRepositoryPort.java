@@ -13,4 +13,10 @@ public interface PropertyRepositoryPort {
     Optional<Property> findById(UUID propertyId);
     List<Property> findAllActive();
     Property save(Property property);
+
+    /**
+     * Looks up a property by public QR code (case-insensitive) or by property UUID string.
+     * Implementations may include non-active records; callers must enforce visibility rules.
+     */
+    Optional<Property> findByPublicCode(String publicCode);
 }
