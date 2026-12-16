@@ -3,6 +3,11 @@
 -- Ticket:           GPWP-150 ([S4-DB-02])
 -- =============================================================================
 
+UPDATE bookings
+SET owner_id = COALESCE(owner_id, '00000000-0000-0000-0000-000000000000'),
+    time_slot_id = COALESCE(time_slot_id, '00000000-0000-0000-0000-000000000000')
+WHERE owner_id IS NULL OR time_slot_id IS NULL;
+
 ALTER TABLE bookings
     DROP COLUMN lock_key,
     DROP COLUMN lock_ttl_minutes,

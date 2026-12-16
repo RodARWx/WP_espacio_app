@@ -12,7 +12,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "spring.datasource.url=false",
+    "spring.data.mongodb.uri=false"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("prod")
 class BackendProdSecurityIntegrationTest {
