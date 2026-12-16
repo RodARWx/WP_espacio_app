@@ -83,12 +83,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Build static frontends (shell & public-qr)
+      - name: Build static frontends (mf-catalog, shell & public-qr)
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || 'http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080' }}
-        run: pnpm turbo run build --filter=shell --filter=@espacio/public-qr
+          PUBLIC_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || 'http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080' }}
+        run: |
+          VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build
+          VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build
+          mkdir -p apps/shell/dist/mf-catalog
+          cp -r apps/mf-catalog/dist/. apps/shell/dist/mf-catalog/
+          pnpm --filter @espacio/public-qr build
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
