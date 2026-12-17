@@ -1,6 +1,7 @@
 package com.espacio.backend.catalog.application.service;
 
 import com.espacio.backend.catalog.application.port.in.EvaluateSpaceFitUseCase;
+import com.espacio.backend.catalog.application.port.in.GetPublicPropertyUseCase;
 import com.espacio.backend.catalog.application.port.in.ManagePropertyUseCase;
 import com.espacio.backend.catalog.application.port.in.PublishPropertyUseCase;
 import com.espacio.backend.catalog.application.port.out.PropertyRepositoryPort;
@@ -18,7 +19,8 @@ import java.util.UUID;
 public final class CatalogApplicationService implements
         PublishPropertyUseCase,
         EvaluateSpaceFitUseCase,
-        ManagePropertyUseCase {
+        ManagePropertyUseCase,
+        GetPublicPropertyUseCase {
 
     private final PropertyRepositoryPort propertyRepositoryPort;
     private final DomainAuditLogPort domainAuditLogPort;
@@ -111,6 +113,33 @@ public final class CatalogApplicationService implements
     ) {
         Property property = loadOrThrow(propertyId);
         return SpaceFitEvaluation.evaluate(property, targetRoomName, circulationFactor, items);
+    }
+
+    @Override
+    public Property getPublicProperty(String publicCode) {
+        if (publicCode == null || publicCode.isBlank()) {
+            throw new DomainInvariantException("PROPERTY_NOT_FOUND", "Property not found: " + publicCode);
+        }
+        Property property = propertyRepositoryPort.findByPublicCode(publicCode.trim())
+                .orElseThrow(() -> new DomainInvariantException(
+                        "PROPERTY_NOT_FOUND",
+                        "Property not found: " + publicCode
+                ));
+
+        if (property.isDeleted() || property.status() == PropertyStatus.DELETED) {
+            throw new DomainInvariantException(
+                    "PROPERTY_DELETED",
+                    "Property has been logically deleted: " + property.propertyId()
+            );
+        }
+        if (property.status() != PropertyStatus.AVAILABLE) {
+            // DRAFT / RENTED / ARCHIVED are not publicly visible.
+            throw new DomainInvariantException(
+                    "PROPERTY_NOT_FOUND",
+                    "Property not found: " + publicCode
+            );
+        }
+        return property;
     }
 
     private Property loadOrThrow(UUID propertyId) {

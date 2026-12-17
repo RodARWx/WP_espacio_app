@@ -284,6 +284,24 @@ class SchedulingDomainRulesTest {
         public List<Property> findAllActive() {
             return store.values().stream().filter(p -> !p.isDeleted()).toList();
         }
+
+        @Override
+        public Optional<Property> findByPublicCode(String publicCode) {
+            if (publicCode == null || publicCode.isBlank()) {
+                return Optional.empty();
+            }
+            String normalized = publicCode.trim();
+            try {
+                return Optional.ofNullable(store.get(UUID.fromString(normalized)));
+            } catch (IllegalArgumentException ignored) {
+                // resolve by public code
+            }
+            String upper = normalized.toUpperCase();
+            return store.values().stream()
+                    .filter(p -> p.publicCode().equalsIgnoreCase(upper)
+                            || p.propertyId().toString().equalsIgnoreCase(normalized))
+                    .findFirst();
+        }
     }
 
     private static final class InMemoryTimeSlotRepository implements TimeSlotRepositoryPort {

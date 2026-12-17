@@ -153,6 +153,16 @@ public final class Property {
         return propertyId;
     }
 
+    public String publicCode() {
+        return derivePublicCode(propertyId);
+    }
+
+    public static String derivePublicCode(UUID propertyId) {
+        Objects.requireNonNull(propertyId, "propertyId is required");
+        String compact = propertyId.toString().replace("-", "").toUpperCase();
+        return "ESP-" + compact.substring(0, 8);
+    }
+
     public String landlordId() {
         return landlordId;
     }
