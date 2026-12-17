@@ -77,11 +77,39 @@ export class GatewayClient {
       } catch {
         problem = null;
       }
-      const message =
+      let message =
         problem?.detail ||
         problem?.title ||
         `Gateway request failed with HTTP ${response.status}`;
+
+      if (response.status === 401) {
+        message =
+          problem?.detail ||
+          problem?.title ||
+          "Authentication required (401). Sign in with Keycloak or attach a valid Bearer JWT.";
+        useShellStore.getState().setAuthError(message);
+      } else if (response.status === 403) {
+        message =
+          problem?.detail ||
+          problem?.title ||
+          "Access denied (403). Your current Keycloak role lacks permission for this action.";
+        useShellStore.getState().setAuthError(message);
+      }
+
       throw new GatewayHttpError(message, response.status, problem?.errorCode);
+    }
+
+    if (useShellStore.getState().authSession.lastAuthError) {
+      useShellStore.getState().setAuthError(null);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    if (typeof response.text === "function") {
+      const text = await response.text();
+      return (text ? JSON.parse(text) : undefined) as T;
     }
 
     return (await response.json()) as T;

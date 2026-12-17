@@ -8,6 +8,7 @@ export interface AuthSessionState {
   displayName: string | null;
   role: string | null;
   accessToken: string | null;
+  lastAuthError: string | null;
 }
 
 export interface ShellFiltersState {
@@ -28,6 +29,7 @@ export interface ShellStoreState {
   selectedPropertyId: string | null;
   network: NetworkSyncState;
   setAuthSession: (session: Partial<AuthSessionState>) => void;
+  setAuthError: (message: string | null) => void;
   clearAuthSession: () => void;
   setSearchQuery: (searchQuery: string) => void;
   setEnvironmentFilter: (environmentFilter: EnvironmentFilter) => void;
@@ -45,6 +47,7 @@ const initialAuthSession: AuthSessionState = {
   displayName: null,
   role: null,
   accessToken: null,
+  lastAuthError: null,
 };
 
 const initialFilters: ShellFiltersState = {
@@ -75,7 +78,15 @@ export const useShellStore = create<ShellStoreState>((set) => ({
   },
   setAuthSession: (session) =>
     set((state) => ({
-      authSession: { ...state.authSession, ...session },
+      authSession: {
+        ...state.authSession,
+        ...session,
+        ...(session.isAuthenticated ? { lastAuthError: null } : {}),
+      },
+    })),
+  setAuthError: (lastAuthError) =>
+    set((state) => ({
+      authSession: { ...state.authSession, lastAuthError },
     })),
   clearAuthSession: () => set({ authSession: initialAuthSession }),
   setSearchQuery: (searchQuery) =>

@@ -45,18 +45,6 @@ services:
       timeout: 5s
       retries: 5
 
-  qdrant:
-    image: qdrant/qdrant:v1.12.1
-    container_name: espacio-qa-qdrant
-    restart: unless-stopped
-    volumes:
-      - qa_qdrant_data:/qdrant/storage
-    healthcheck:
-      test: ["CMD-SHELL", "timeout 2 bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333' || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   backend:
     image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:qa-latest
     container_name: espacio-qa-backend
@@ -71,15 +59,13 @@ services:
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      SENTRY_DSN: ${SENTRY_DSN}
+      KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-https://auth-qa.espacio.app/realms/espacio-qa/protocol/openid-connect/certs}
     depends_on:
       mysql:
         condition: service_healthy
       mongodb:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      qdrant:
         condition: service_healthy
 
   shell:
@@ -100,4 +86,3 @@ volumes:
   qa_mysql_data:
   qa_mongo_data:
   qa_redis_data:
-  qa_qdrant_data:

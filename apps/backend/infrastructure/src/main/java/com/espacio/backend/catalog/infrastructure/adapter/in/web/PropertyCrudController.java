@@ -5,6 +5,7 @@ import com.espacio.backend.catalog.domain.AccessSpecification;
 import com.espacio.backend.catalog.domain.Property;
 import com.espacio.backend.catalog.domain.RoomDimension;
 import com.espacio.backend.shared.domain.AuditMetadata;
+import com.espacio.backend.shared.security.AuthenticatedUserResolver;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -58,7 +59,7 @@ public class PropertyCrudController {
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
             @Valid @RequestBody CreatePropertyRequest request
     ) {
-        String actorId = resolveActor(headerUserId, request.landlordId());
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, request.landlordId());
         List<RoomDimension> rooms = request.rooms() == null || request.rooms().isEmpty()
                 ? List.of(new RoomDimension("Main Hall", 8.0, 5.0, 3.0))
                 : request.rooms().stream()
@@ -99,7 +100,7 @@ public class PropertyCrudController {
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
             @Valid @RequestBody UpdatePropertyRequest request
     ) {
-        String actorId = resolveActor(headerUserId, request.actorId());
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, request.actorId());
         List<RoomDimension> rooms = request.rooms() == null
                 ? null
                 : request.rooms().stream()
@@ -139,7 +140,7 @@ public class PropertyCrudController {
             @PathVariable UUID propertyId,
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId
     ) {
-        String actorId = resolveActor(headerUserId, "system-actor");
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, "system-actor");
         Property deleted = managePropertyUseCase.softDeleteProperty(propertyId, actorId);
         log.info(
                 "E2E_TX user_id={} action=PROPERTY_SOFT_DELETED entity_type=Property entity_id={} status={} deleted_at={}",
@@ -151,12 +152,6 @@ public class PropertyCrudController {
         return ResponseEntity.ok(PropertyResponse.from(deleted));
     }
 
-    private static String resolveActor(String headerUserId, String fallback) {
-        if (headerUserId != null && !headerUserId.isBlank()) {
-            return headerUserId;
-        }
-        return (fallback == null || fallback.isBlank()) ? "anonymous-user" : fallback;
-    }
 
     public record RoomPayload(
             @NotBlank String name,

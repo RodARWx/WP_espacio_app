@@ -1,4 +1,4 @@
-spring:
+﻿spring:
   application:
     name: espacio-backend
   data:
@@ -18,6 +18,11 @@ spring:
 espacio:
   security:
     swagger-public: true
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:4321
+        - http://localhost:5173
 
 server:
   port: ${SERVER_PORT:8080}
