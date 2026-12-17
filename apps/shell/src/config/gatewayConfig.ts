@@ -21,9 +21,9 @@ export function resolveGatewayConfig(
   return {
     gatewayBaseUrl: rawGatewayUrl ? trimTrailingSlash(rawGatewayUrl) : "",
     keycloakUrl: trimTrailingSlash(
-      env.VITE_KEYCLOAK_URL?.trim() || "https://auth.qa.espacio.app"
+      env.VITE_KEYCLOAK_URL?.trim() || "https://auth-qa.espacio.app"
     ),
-    keycloakRealm: env.VITE_KEYCLOAK_REALM?.trim() || "espacio",
-    keycloakClientId: env.VITE_KEYCLOAK_CLIENT_ID?.trim() || "espacio-shell",
+    keycloakRealm: env.VITE_KEYCLOAK_REALM?.trim() || "espacio-qa",
+    keycloakClientId: env.VITE_KEYCLOAK_CLIENT_ID?.trim() || "espacio-web-qa",
   };
 }
