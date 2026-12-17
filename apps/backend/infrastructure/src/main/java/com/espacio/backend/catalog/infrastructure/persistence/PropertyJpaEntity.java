@@ -4,7 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
 
 /**
  * JPA entity mapped to the MySQL `properties` table (V1 + V2 + V3).
@@ -14,13 +16,16 @@ import java.time.Instant;
 public class PropertyJpaEntity {
 
     @Id
-    @Column(name = "space_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "space_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String spaceId;
 
-    @Column(name = "owner_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "owner_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String ownerId;
 
-    @Column(name = "user_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "user_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String userId;
 
     @Column(name = "title", length = 160, nullable = false)
@@ -53,7 +58,8 @@ public class PropertyJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Column(name = "updated_by", length = 36)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "updated_by", length = 36, columnDefinition = "CHAR(36)")
     private String updatedBy;
 
     @Column(name = "deleted_at")

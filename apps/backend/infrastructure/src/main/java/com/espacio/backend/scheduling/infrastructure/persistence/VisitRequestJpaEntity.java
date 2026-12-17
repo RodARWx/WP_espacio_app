@@ -4,7 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
 
 /**
  * JPA entity mapped to the MySQL `bookings` table (V1 + V2 + V3).
@@ -14,16 +16,20 @@ import java.time.Instant;
 public class VisitRequestJpaEntity {
 
     @Id
-    @Column(name = "booking_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "booking_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String bookingId;
 
-    @Column(name = "space_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "space_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String spaceId;
 
-    @Column(name = "owner_id", length = 36)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "owner_id", length = 36, columnDefinition = "CHAR(36)")
     private String ownerId;
 
-    @Column(name = "tenant_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "tenant_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String tenantId;
 
     @Column(name = "visitor_name", length = 160, nullable = false)
@@ -32,10 +38,12 @@ public class VisitRequestJpaEntity {
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
 
-    @Column(name = "user_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "user_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String userId;
 
-    @Column(name = "time_slot_id", length = 36)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "time_slot_id", length = 36, columnDefinition = "CHAR(36)")
     private String timeSlotId;
 
     @Column(name = "slot_start_at", nullable = false)
@@ -62,7 +70,8 @@ public class VisitRequestJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Column(name = "updated_by", length = 36)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "updated_by", length = 36, columnDefinition = "CHAR(36)")
     private String updatedBy;
 
     @Column(name = "deleted_at")
