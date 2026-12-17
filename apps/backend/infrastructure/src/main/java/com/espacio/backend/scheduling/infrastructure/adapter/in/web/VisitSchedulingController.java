@@ -1,5 +1,6 @@
 package com.espacio.backend.scheduling.infrastructure.adapter.in.web;
 
+import com.espacio.backend.catalog.domain.DomainInvariantException;
 import com.espacio.backend.scheduling.application.port.in.CreateTimeSlotUseCase;
 import com.espacio.backend.scheduling.application.port.in.ListTimeSlotsUseCase;
 import com.espacio.backend.scheduling.application.port.in.ManageVisitRequestUseCase;
@@ -8,6 +9,7 @@ import com.espacio.backend.scheduling.domain.TimeSlot;
 import com.espacio.backend.scheduling.domain.VisitRequest;
 import com.espacio.backend.scheduling.domain.VisitStatus;
 import com.espacio.backend.shared.domain.AuditMetadata;
+import com.espacio.backend.shared.security.AuthenticatedUserResolver;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -78,7 +80,7 @@ public class VisitSchedulingController {
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
             @Valid @RequestBody ScheduleVisitRequest request
     ) {
-        String actorId = resolveActor(headerUserId, request.tenantId());
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, request.tenantId());
         VisitRequest created = manageVisitRequestUseCase.scheduleVisit(
                 new ManageVisitRequestUseCase.ScheduleVisitCommand(
                         request.propertyId(),
@@ -105,7 +107,7 @@ public class VisitSchedulingController {
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId,
             @RequestBody UpdateVisitRequest request
     ) {
-        String actorId = resolveActor(headerUserId, request.actorId());
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, request.actorId());
         VisitRequest updated = manageVisitRequestUseCase.updateVisit(
                 new ManageVisitRequestUseCase.UpdateVisitCommand(
                         visitId,
@@ -129,7 +131,7 @@ public class VisitSchedulingController {
             @PathVariable UUID visitId,
             @RequestHeader(value = "X-User-Id", required = false) String headerUserId
     ) {
-        String actorId = resolveActor(headerUserId, "system-actor");
+        String actorId = AuthenticatedUserResolver.resolveActorId(headerUserId, "system-actor");
         VisitRequest deleted = manageVisitRequestUseCase.softDeleteVisit(visitId, actorId);
         log.info(
                 "E2E_TX user_id={} action=VISIT_SOFT_DELETED entity_type=VisitRequest entity_id={} status={} deleted_at={}",
@@ -161,22 +163,22 @@ public class VisitSchedulingController {
     public ResponseEntity<VisitRequestResponse> createVisitRequest(
             @PathVariable UUID timeSlotId,
             @RequestHeader(value = "X-Tenant-ID", required = false) UUID tenantIdHeader,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
             @RequestBody(required = false) CreateVisitRequestPayload body
     ) {
-        UUID tenantId = tenantIdHeader != null
-                ? tenantIdHeader
-                : (body != null && body.tenantId() != null ? body.tenantId() : UUID.randomUUID());
+        UUID bodyTenantId = (body != null) ? body.tenantId() : null;
+        UUID tenantId = AuthenticatedUserResolver.resolveTenantUuid(tenantIdHeader, userIdHeader, bodyTenantId);
+        if (tenantId == null) {
+            throw new DomainInvariantException(
+                    "TENANT_ID_REQUIRED",
+                    "A valid tenant identifier is required (JWT sub/user_id, X-Tenant-ID, X-User-Id UUID, or tenantId in body)"
+            );
+        }
 
         VisitRequest visit = scheduleVisitUseCase.acquireLockAndCreateVisit(timeSlotId, tenantId);
         return ResponseEntity.status(HttpStatus.CREATED).body(VisitRequestResponse.from(visit));
     }
 
-    private static String resolveActor(String headerUserId, String fallback) {
-        if (headerUserId != null && !headerUserId.isBlank()) {
-            return headerUserId;
-        }
-        return (fallback == null || fallback.isBlank()) ? "anonymous-tenant" : fallback;
-    }
 
     public record ScheduleVisitRequest(
             @NotNull UUID propertyId,

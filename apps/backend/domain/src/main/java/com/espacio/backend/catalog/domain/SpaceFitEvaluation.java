@@ -60,6 +60,12 @@ public final class SpaceFitEvaluation {
                 ));
 
         AccessSpecification access = property.accessSpecification();
+        if (access == null || !access.isComplete()) {
+            throw new DomainInvariantException(
+                    "INV_02_ACCESS_INCOMPLETE",
+                    "Property access specification is missing or incomplete for Space Fit evaluation."
+            );
+        }
         List<Bottleneck> bottlenecks = new ArrayList<>();
         double rawFootprint = 0.0;
 

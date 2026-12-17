@@ -75,14 +75,7 @@ public final class Property {
                     "Only DRAFT properties can be published"
             );
         }
-        boolean hasValidRoom = !rooms.isEmpty() && rooms.stream().allMatch(RoomDimension::isValidPositive);
-        boolean hasCompleteAccess = accessSpecification != null && accessSpecification.isComplete();
-        if (!hasValidRoom || !hasCompleteAccess) {
-            throw new DomainInvariantException(
-                    "INV_01_SPATIAL_INCOMPLETE",
-                    "Cannot publish Property in DRAFT without at least one RoomDimension > 0 and complete AccessSpecification."
-            );
-        }
+        ensureInv01SpatialCompleteness();
         this.status = PropertyStatus.AVAILABLE;
         this.audit = this.audit.touch(landlordId);
     }
@@ -91,11 +84,16 @@ public final class Property {
             String title,
             String zone,
             String propertyKind,
-            long monthlyRentCents,
+            Long monthlyRentCents,
+            List<RoomDimension> rooms,
+            AccessSpecification accessSpecification,
             String actorId
     ) {
         ensureNotDeleted();
-        if (title != null && !title.isBlank()) {
+        if (title != null) {
+            if (title.isBlank()) {
+                throw new DomainInvariantException("PROPERTY_TITLE_INVALID", "title must not be blank");
+            }
             this.title = title;
         }
         if (zone != null && !zone.isBlank()) {
@@ -104,8 +102,20 @@ public final class Property {
         if (propertyKind != null && !propertyKind.isBlank()) {
             this.propertyKind = propertyKind;
         }
-        if (monthlyRentCents > 0) {
+        if (monthlyRentCents != null) {
+            if (monthlyRentCents <= 0) {
+                throw new DomainInvariantException("PROPERTY_RENT_INVALID", "monthlyRentCents must be positive");
+            }
             this.monthlyRentCents = monthlyRentCents;
+        }
+        if (rooms != null) {
+            this.rooms = List.copyOf(rooms);
+        }
+        if (accessSpecification != null) {
+            this.accessSpecification = accessSpecification;
+        }
+        if (status == PropertyStatus.AVAILABLE) {
+            ensureInv01SpatialCompleteness();
         }
         this.audit = this.audit.touch(actorId);
     }
@@ -128,8 +138,29 @@ public final class Property {
         }
     }
 
+    private void ensureInv01SpatialCompleteness() {
+        boolean hasValidRoom = !rooms.isEmpty() && rooms.stream().allMatch(RoomDimension::isValidPositive);
+        boolean hasCompleteAccess = accessSpecification != null && accessSpecification.isComplete();
+        if (!hasValidRoom || !hasCompleteAccess) {
+            throw new DomainInvariantException(
+                    "INV_01_SPATIAL_INCOMPLETE",
+                    "Property must have at least one room with positive dimensions and a complete access specification."
+            );
+        }
+    }
+
     public UUID propertyId() {
         return propertyId;
+    }
+
+    public String publicCode() {
+        return derivePublicCode(propertyId);
+    }
+
+    public static String derivePublicCode(UUID propertyId) {
+        Objects.requireNonNull(propertyId, "propertyId is required");
+        String compact = propertyId.toString().replace("-", "").toUpperCase();
+        return "ESP-" + compact.substring(0, 8);
     }
 
     public String landlordId() {

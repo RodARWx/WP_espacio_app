@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import React, { Suspense, lazy, useMemo } from "react";
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
 import { AuthSessionBar } from "./components/AuthSessionBar";
@@ -7,16 +7,38 @@ import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
 import { HttpCatalogRepository } from "./adapters/HttpCatalogRepository";
 import { HttpVisitSchedulingRepository } from "./adapters/HttpVisitSchedulingRepository";
+import { resolveGatewayConfig } from "./config/gatewayConfig";
 import { usePropertyCatalog } from "./hooks/usePropertyCatalog";
-import { PropertyCatalogView } from "./views/PropertyCatalogView";
+import type { CatalogRepository } from "./ports/CatalogRepository";
+import type { VisitSchedulingRepository } from "./ports/VisitSchedulingRepository";
+import type { WorkspaceRepository } from "./ports/WorkspaceRepository";
+import { useAuthSession } from "./stores/useShellStore";
 import { Phase2FormsView } from "./views/Phase2FormsView";
+import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { VisitSchedulingView } from "./views/VisitSchedulingView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
-const workspaceRepository = new HttpWorkspaceRepository();
-const catalogRepository = new HttpCatalogRepository();
-const visitSchedulingRepository = new HttpVisitSchedulingRepository();
+const defaultWorkspaceRepository = new HttpWorkspaceRepository();
+const defaultCatalogRepository = new HttpCatalogRepository();
+const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
+
+export interface AppProps {
+  workspaceRepository?: WorkspaceRepository;
+  catalogRepository?: CatalogRepository;
+  visitSchedulingRepository?: VisitSchedulingRepository;
+}
+
+const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
+  color: isActive ? ESPACIO_THEME_TOKENS.surface : ESPACIO_THEME_TOKENS.primary,
+  backgroundColor: isActive ? ESPACIO_THEME_TOKENS.primary : "transparent",
+  border: `1px solid ${isActive ? ESPACIO_THEME_TOKENS.primary : ESPACIO_THEME_TOKENS.border}`,
+  borderRadius: "0.45rem",
+  padding: "0.35rem 0.75rem",
+  textDecoration: "none",
+  fontWeight: 600,
+  fontSize: "0.85rem",
+});
 
 /**
  * Top-level Module Federation host shell routing to federated remote modules
@@ -24,10 +46,15 @@ const visitSchedulingRepository = new HttpVisitSchedulingRepository();
  *
  * @returns The ESPACIO shell application.
  */
-export function App() {
-  const location = useLocation();
-  const hideLegacyVisitBooking = location.pathname.startsWith("/visits");
+export function App({
+  workspaceRepository = defaultWorkspaceRepository,
+  catalogRepository = defaultCatalogRepository,
+  visitSchedulingRepository = defaultVisitSchedulingRepository,
+}: AppProps = {}) {
   const catalog = usePropertyCatalog(catalogRepository);
+  const authSession = useAuthSession();
+  const gatewayConfig = useMemo(() => resolveGatewayConfig(), []);
+
   const livePropertyOptions = catalog.items.map((item) => ({
     id: item.propertyId,
     label: item.title
@@ -35,6 +62,7 @@ export function App() {
       : item.propertyId,
   }));
   const propertyOptions = livePropertyOptions.length > 0 ? livePropertyOptions : undefined;
+
   return (
     <div
       style={{
@@ -52,6 +80,8 @@ export function App() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "1rem",
           borderBottom: `2px solid ${ESPACIO_THEME_TOKENS.accent}`,
           paddingBottom: "1rem",
           marginBottom: "1.5rem",
@@ -65,21 +95,24 @@ export function App() {
             React {React.version} &bull; Vite Module Federation Host
           </small>
         </div>
-        <nav style={{ display: "flex", gap: "1rem" }}>
-          <Link to="/catalog" style={{ color: ESPACIO_THEME_TOKENS.primary, fontWeight: 600 }}>
-            Catalog Remote
-          </Link>
-          <Link to="/visits" style={{ color: ESPACIO_THEME_TOKENS.primary, fontWeight: 600 }}>
+        <nav aria-label="Main navigation" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <NavLink to="/catalog" style={navLinkStyle}>
+            Catalog
+          </NavLink>
+          <NavLink to="/visits" style={navLinkStyle}>
             Schedule Visit
-          </Link>
+          </NavLink>
+          <NavLink to="/space-fit" style={navLinkStyle}>
+            Space-Fit
+          </NavLink>
+          <NavLink to="/workspace" style={navLinkStyle}>
+            Workspace
+          </NavLink>
         </nav>
       </header>
 
       <NetworkSyncBanner />
       <AuthSessionBar />
-      <WorkspaceOverviewView repository={workspaceRepository} />
-      <PropertyCatalogView repository={catalogRepository} />
-      <Phase2FormsView showLegacyVisitBooking={!hideLegacyVisitBooking} />
 
       <main>
         <Routes>
@@ -94,15 +127,32 @@ export function App() {
             }
           />
           <Route
+            path="/space-fit"
+            element={<Phase2FormsView showLegacyVisitBooking={false} />}
+          />
+          <Route
+            path="/workspace"
+            element={<WorkspaceOverviewView repository={workspaceRepository} />}
+          />
+          <Route
             path="/catalog/*"
             element={
-              <RemoteErrorBoundary remoteName="mf_catalog">
+              <RemoteErrorBoundary
+                remoteName="mf_catalog"
+                fallback={<PropertyCatalogView repository={catalogRepository} />}
+              >
                 <Suspense fallback={<p>Loading Catalog remote...</p>}>
-                  <CatalogRoutes />
+                  <CatalogRoutes
+                    apiBaseUrl={gatewayConfig.gatewayBaseUrl}
+                    accessToken={authSession.accessToken}
+                    selectedPropertyId={catalog.selectedPropertyId}
+                    onSelectProperty={catalog.setSelectedPropertyId}
+                  />
                 </Suspense>
               </RemoteErrorBoundary>
             }
           />
+          <Route path="*" element={<Navigate to="/catalog" replace />} />
         </Routes>
       </main>
     </div>

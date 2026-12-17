@@ -52,6 +52,25 @@ public class InMemoryPropertyRepositoryAdapter implements PropertyRepositoryPort
     }
 
     @Override
+    public Optional<Property> findByPublicCode(String publicCode) {
+        if (publicCode == null || publicCode.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = publicCode.trim();
+        try {
+            UUID asUuid = UUID.fromString(normalized);
+            return Optional.ofNullable(store.get(asUuid));
+        } catch (IllegalArgumentException ignored) {
+            // Not a UUID; resolve by deterministic public code.
+        }
+        String normalizedUpper = normalized.toUpperCase();
+        return store.values().stream()
+                .filter(p -> p.publicCode().equalsIgnoreCase(normalizedUpper)
+                        || p.propertyId().toString().equalsIgnoreCase(normalized))
+                .findFirst();
+    }
+
+    @Override
     public Property save(Property property) {
         store.put(property.propertyId(), property);
         return property;

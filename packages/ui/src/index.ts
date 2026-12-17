@@ -18,3 +18,12 @@ export const ESPACIO_THEME_TOKENS = {
 } as const;
 
 export type EspacioThemeTokens = typeof ESPACIO_THEME_TOKENS;
+
+export { Badge } from "./components/atoms/Badge.jsx";
+export { Button } from "./components/atoms/Button.jsx";
+export { Card } from "./components/atoms/Card.jsx";
+export { Input } from "./components/atoms/Input.jsx";
+export { Select } from "./components/atoms/Select.jsx";
+export { Modal } from "./components/molecules/Modal.jsx";
+export { NavBar } from "./components/molecules/NavBar.jsx";
+export { Toast } from "./components/molecules/Toast.jsx";

@@ -1,6 +1,49 @@
-import type { PropertyPageResponse, PropertyQueryFilters } from "../models/property";
+import type {
+  PropertyListingItem,
+  PropertyPageResponse,
+  PropertyQueryFilters,
+  PropertyStatus,
+} from "../models/property";
 import type { CatalogRepository } from "../ports/CatalogRepository";
 import { GatewayClient } from "./GatewayClient";
+
+export interface BackendPropertyAuditDto {
+  userId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  recordStatus?: string;
+  deletedAt?: string | null;
+}
+
+export interface BackendPropertyDto {
+  propertyId: string;
+  landlordId: string;
+  title: string;
+  zone?: string;
+  propertyKind?: string;
+  monthlyRentCents: number;
+  status: PropertyStatus;
+  audit?: BackendPropertyAuditDto;
+}
+
+/**
+ * Maps a backend PropertyCrudController.PropertyResponse record
+ * into the frontend {@link PropertyListingItem} view model shape.
+ */
+export function mapBackendProperty(raw: BackendPropertyDto): PropertyListingItem {
+  return {
+    propertyId: raw.propertyId,
+    ownerId: raw.landlordId,
+    title: raw.title,
+    zone: raw.zone,
+    propertyKind: raw.propertyKind,
+    monthlyRent: Math.round(raw.monthlyRentCents) / 100,
+    monthlyRentCents: raw.monthlyRentCents,
+    status: raw.status,
+    updatedAt: raw.audit?.updatedAt ?? raw.audit?.createdAt ?? "",
+  };
+}
 
 /**
  * Live Spring Cloud Gateway adapter for /api/v1/properties.
@@ -27,6 +70,33 @@ export class HttpCatalogRepository implements CatalogRepository {
 
     const queryString = params.toString();
     const path = queryString ? `/api/v1/properties?${queryString}` : "/api/v1/properties";
-    return this.gatewayClient.request<PropertyPageResponse>(path);
+    const rawItems = await this.gatewayClient.request<BackendPropertyDto[]>(path);
+    const zoneQuery = filters.zone?.trim().toLowerCase();
+
+    const items = rawItems
+      .map(mapBackendProperty)
+      .filter((item) => item.status !== "DELETED")
+      .filter((item) => {
+        if (zoneQuery) {
+          const zoneMatch = item.zone?.toLowerCase().includes(zoneQuery) ?? false;
+          const titleMatch = item.title?.toLowerCase().includes(zoneQuery) ?? false;
+          if (!zoneMatch && !titleMatch) {
+            return false;
+          }
+        }
+        if (typeof filters.maxRent === "number") {
+          if (typeof item.monthlyRent !== "number" || item.monthlyRent > filters.maxRent) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+    return {
+      items,
+      page: 0,
+      size: items.length,
+      totalElements: items.length,
+    };
   }
 }

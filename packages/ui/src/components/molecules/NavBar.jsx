@@ -1,3 +1,5 @@
+import React from "react";
+
 export function NavBar({ brand = 'ESPACIO', links = [] }) {
   return (
     <nav className="espacio-navbar" aria-label="Primary">

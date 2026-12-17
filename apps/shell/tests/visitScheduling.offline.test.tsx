@@ -1,4 +1,4 @@
-import { QueryClientProvider, onlineManager } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GatewayClient } from "../src/adapters/GatewayClient";
@@ -18,7 +18,7 @@ import { VisitSchedulingView } from "../src/views/VisitSchedulingView";
 /**
  * Builds a future YYYY-MM-DD date string for deterministic form tests.
  *
- * @param daysAhead - Days to add to today.
+ * @param daysAhead - Days to add to today's date.
  * @returns Future ISO calendar date string.
  */
 function futureDate(daysAhead = 2): string {
@@ -268,6 +268,176 @@ describe("TanStack Query offlineFirst visit scheduling sync", () => {
           "visit-synced-1"
         );
       });
+    } finally {
+      cleanupBridge();
+    }
+  });
+
+  it("displays 409 Redis lock conflict banner in UI, preserves inputs, and succeeds on slot retry (GPWP-161)", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { networkMode: "offlineFirst", retry: false },
+      },
+    });
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            title: "TimeSlot Already Locked or Booked (INV-03)",
+            status: 409,
+            detail: "Slot 11:00-12:00 already locked",
+            errorCode: "INV_03_SLOT_LOCKED",
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            visitId: "visit-retry-2",
+            status: "PENDING_PAYMENT",
+            audit: { createdAt: "2026-12-20T14:00:00.000Z" },
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const repo = new HttpVisitSchedulingRepository(
+      new GatewayClient("https://api.qa.espacio.app", fetchMock)
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <VisitSchedulingView repository={repo} />
+      </QueryClientProvider>
+    );
+
+    fireEvent.change(screen.getByLabelText("Property"), {
+      target: { value: "00000000-0000-4000-8000-000000000001" },
+    });
+    fireEvent.change(screen.getByLabelText("Visit date"), {
+      target: { value: futureDate(3) },
+    });
+    fireEvent.change(screen.getByLabelText("Time slot"), {
+      target: { value: "11:00-12:00" },
+    });
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Santiago Lincango" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "santiago@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Phone"), {
+      target: { value: "+593991112233" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Schedule visit" }));
+
+    await waitFor(() => {
+      const conflictBanner = screen.getByTestId("visit-scheduling-conflict");
+      expect(conflictBanner.textContent).toContain("HTTP 409");
+      expect(conflictBanner.textContent).toContain("10-minute Redis lock");
+    });
+
+    // Inputs are preserved so the user only picks another time slot and retries.
+    expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe(
+      "Santiago Lincango"
+    );
+    expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(
+      "santiago@example.com"
+    );
+    expect((screen.getByLabelText("Phone") as HTMLInputElement).value).toBe(
+      "+593991112233"
+    );
+
+    fireEvent.change(screen.getByLabelText("Time slot"), {
+      target: { value: "14:00-15:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Schedule visit" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("visit-scheduling-success").textContent).toContain(
+        "visit-retry-2"
+      );
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("surfaces 409 conflict banner when queued offline visit resumes online against a locked slot", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { networkMode: "offlineFirst", retry: 1, retryDelay: 10 },
+      },
+    });
+    const cleanupBridge = setupOfflineSyncBridge(queryClient);
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            title: "Slot Conflict",
+            status: 409,
+            detail: "Slot already locked while offline",
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const repo = new HttpVisitSchedulingRepository(
+      new GatewayClient("https://api.qa.espacio.app", fetchMock)
+    );
+
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <VisitSchedulingView repository={repo} />
+        </QueryClientProvider>
+      );
+
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+
+      fireEvent.change(screen.getByLabelText("Property"), {
+        target: { value: "00000000-0000-4000-8000-000000000001" },
+      });
+      fireEvent.change(screen.getByLabelText("Visit date"), {
+        target: { value: futureDate(4) },
+      });
+      fireEvent.change(screen.getByLabelText("Time slot"), {
+        target: { value: "10:00-11:00" },
+      });
+      fireEvent.change(screen.getByLabelText("Full name"), {
+        target: { value: "Santiago Lincango" },
+      });
+      fireEvent.change(screen.getByLabelText("Email"), {
+        target: { value: "santiago@example.com" },
+      });
+      fireEvent.change(screen.getByLabelText("Phone"), {
+        target: { value: "+593991112233" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Schedule visit" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("visit-scheduling-queued")).toBeTruthy();
+      });
+
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+      });
+
+      await waitFor(() => {
+        const conflictBanner = screen.getByTestId("visit-scheduling-conflict");
+        expect(conflictBanner.textContent).toContain("10-minute Redis lock");
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
       cleanupBridge();
     }
