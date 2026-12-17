@@ -13,7 +13,7 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
   >
     <section
       data-testid="qr-loading"
-      style="background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
+      class="espacio-card"
     >
       <p style="margin: 0; color: var(--espacio-muted);">
         Loading verified property details...
@@ -59,10 +59,8 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
     ): void {
       document.title = `${listing.title} (${listing.code}) — ESPACIO`;
 
-      const article = createEl(
-        "article",
-        "background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
-      );
+      const article = createEl("article");
+      article.className = "espacio-card";
       article.dataset.testid = "qr-listing-sheet";
 
       const headerRow = createEl(
@@ -71,11 +69,8 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
       );
 
       const leftCol = createEl("div");
-      const codeBadge = createEl(
-        "span",
-        "display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--espacio-accent); text-transform: uppercase; letter-spacing: 0.05em;",
-        `QR Code: ${listing.code}`
-      );
+      const codeBadge = createEl("span", undefined, `QR Code: ${listing.code}`);
+      codeBadge.className = "espacio-badge espacio-badge--neutral";
       const titleEl = createEl(
         "h1",
         "margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);",
@@ -129,16 +124,18 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
       const scheduleHref = `${normalizedShell}/visits?propertyCode=${encodeURIComponent(listing.code)}`;
       const scheduleBtn = createEl(
         "a",
-        "background: var(--espacio-primary); color: #ffffff; padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "text-decoration: none;",
         "Schedule Verified Visit"
       );
+      scheduleBtn.className = "espacio-button espacio-button--primary";
       scheduleBtn.href = scheduleHref;
 
       const backBtn = createEl(
         "a",
-        "border: 1px solid var(--espacio-border); color: var(--espacio-primary); padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "text-decoration: none;",
         "Back to Directory"
       );
+      backBtn.className = "espacio-button espacio-button--secondary";
       backBtn.href = "/";
       actions.append(scheduleBtn, backBtn);
 
@@ -161,21 +158,24 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
       const section = createEl(
         "section",
         status === 404
-          ? "background: var(--espacio-surface); border: 1px solid #fca5a5; border-radius: 0.75rem; padding: 2rem;"
-          : "background: var(--espacio-surface); border: 1px solid #fcd34d; border-radius: 0.75rem; padding: 2rem;"
+          ? "border-color: var(--espacio-danger);"
+          : "border-color: var(--espacio-billing);"
       );
+      section.className = "espacio-card";
       section.dataset.testid = status === 404 ? "qr-not-found" : "qr-service-error";
       section.setAttribute("role", "alert");
 
       const badge = createEl(
         "span",
-        status === 404
-          ? "display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;"
-          : "display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b45309; text-transform: uppercase;",
+        undefined,
         status === 404
           ? "HTTP 404 \u2022 Invalid or Expired QR"
           : "HTTP 503 \u2022 Backend Unavailable"
       );
+      badge.className =
+        status === 404
+          ? "espacio-badge espacio-badge--danger"
+          : "espacio-badge espacio-badge--warning";
       const heading = createEl(
         "h1",
         "margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);",
@@ -187,9 +187,10 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
 
       const backLink = createEl(
         "a",
-        "display: inline-block; margin-top: 1rem; background: var(--espacio-primary); color: #ffffff; padding: 0.65rem 1.15rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "display: inline-block; margin-top: 1rem; text-decoration: none;",
         "Return to ESPACIO Directory"
       );
+      backLink.className = "espacio-button espacio-button--primary";
       backLink.href = "/";
 
       section.append(badge, heading, messageEl, refEl, backLink);

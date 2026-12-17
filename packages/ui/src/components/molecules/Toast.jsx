@@ -1,3 +1,5 @@
+import React from "react";
+
 export function Toast({ tone = 'success', message }) {
   return (
     <div className={'espacio-toast espacio-toast--' + tone} role="status">

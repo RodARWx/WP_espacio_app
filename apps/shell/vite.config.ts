@@ -39,6 +39,9 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
+    resolve: {
+      dedupe: ["react", "react-dom"],
+    },
     server: {
       port: 5000,
       strictPort: true,
