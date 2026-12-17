@@ -11,12 +11,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.espacio.backend.catalog.application.port.out.PropertyRepositoryPort;
+import com.espacio.backend.catalog.domain.AccessSpecification;
+import com.espacio.backend.catalog.domain.Property;
+import com.espacio.backend.catalog.domain.PropertyStatus;
+import com.espacio.backend.catalog.domain.RoomDimension;
 import com.espacio.backend.scheduling.application.port.out.TimeSlotRepositoryPort;
 import com.espacio.backend.scheduling.domain.TimeSlot;
 import com.espacio.backend.scheduling.domain.TimeSlotStatus;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
@@ -76,21 +82,36 @@ class VisitSchedulingControllerTest {
     @Autowired
     private TimeSlotRepositoryPort timeSlotRepositoryPort;
 
+    @Autowired
+    private PropertyRepositoryPort propertyRepositoryPort;
+
     @Test
     void createAndListTimeSlotsWorksEndToEnd() throws Exception {
         UUID propertyId = UUID.randomUUID();
+        propertyRepositoryPort.save(new Property(
+                propertyId,
+                "landlord-1",
+                "Slot Property",
+                "Quito Norte",
+                "COMMERCIAL_RETAIL",
+                100_000L,
+                List.of(new RoomDimension("Main", 5.0, 4.0, 3.0)),
+                new AccessSpecification(1.0, 2.1, 0, true),
+                PropertyStatus.AVAILABLE,
+                null
+        ));
         mockMvc.perform(post("/api/v1/properties/{propertyId}/time-slots", propertyId)
-                        .with(jwt())
+                        .with(jwt().authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_LANDLORD")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"date\":\"2026-12-08\",\"slot\":\"1000-1030\"}"))
+                        .content("{\"date\":\"2027-01-08\",\"slot\":\"1000-1030\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.propertyId", is(propertyId.toString())))
                 .andExpect(jsonPath("$.status", is("AVAILABLE")));
 
         mockMvc.perform(post("/api/v1/properties/{propertyId}/time-slots", propertyId)
-                        .with(jwt())
+                        .with(jwt().authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_LANDLORD")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"startTime\":\"2026-12-08T14:00:00Z\",\"endTime\":\"2026-12-08T14:30:00Z\"}"))
+                        .content("{\"startTime\":\"2027-01-08T14:00:00Z\",\"endTime\":\"2027-01-08T14:30:00Z\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.slot", is("1400-1430")));
 
@@ -104,10 +125,22 @@ class VisitSchedulingControllerTest {
     void firstVisitRequestAcquires10MinuteRedisLockAndSecondAttemptReturns409Conflict() throws Exception {
         UUID propertyId = UUID.randomUUID();
         UUID timeSlotId = UUID.randomUUID();
+        propertyRepositoryPort.save(new Property(
+                propertyId,
+                "landlord-1",
+                "Lock Property",
+                "Quito Norte",
+                "COMMERCIAL_RETAIL",
+                100_000L,
+                List.of(new RoomDimension("Main", 5.0, 4.0, 3.0)),
+                new AccessSpecification(1.0, 2.1, 0, true),
+                PropertyStatus.AVAILABLE,
+                null
+        ));
         TimeSlot slot = new TimeSlot(
                 timeSlotId,
                 propertyId,
-                LocalDate.of(2026, 12, 9),
+                LocalDate.of(2027, 1, 9),
                 "1400-1430",
                 TimeSlotStatus.AVAILABLE
         );
@@ -117,17 +150,17 @@ class VisitSchedulingControllerTest {
         UUID tenantB = UUID.randomUUID();
 
         mockMvc.perform(post("/api/v1/time-slots/{timeSlotId}/visit-requests", timeSlotId)
-                        .with(jwt())
+                        .with(jwt().authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_TENANT")))
                         .header("X-Tenant-ID", tenantA.toString()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.timeSlotId", is(timeSlotId.toString())))
                 .andExpect(jsonPath("$.tenantId", is(tenantA.toString())))
                 .andExpect(jsonPath("$.status", is("PENDING_PAYMENT")))
                 .andExpect(jsonPath("$.lockTtlMinutes", is(10)))
-                .andExpect(jsonPath("$.lockKey", is("lock:timeslot:" + propertyId + ":2026-12-09:1400-1430")));
+                .andExpect(jsonPath("$.lockKey", is("lock:timeslot:" + propertyId + ":2027-01-09:1400-1430")));
 
         mockMvc.perform(post("/api/v1/time-slots/{timeSlotId}/visit-requests", timeSlotId)
-                        .with(jwt())
+                        .with(jwt().authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_TENANT")))
                         .header("X-Tenant-ID", tenantB.toString()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode", is("INV_03_SLOT_LOCKED")));

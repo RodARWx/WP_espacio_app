@@ -1,0 +1,229 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const apiBaseUrl = import.meta.env.PUBLIC_API_GATEWAY_URL ?? "";
+const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
+---
+
+<BaseLayout title="Property Street QR — ESPACIO">
+  <div
+    id="qr-app"
+    data-api-base-url={apiBaseUrl}
+    data-shell-url={shellUrl}
+  >
+    <section
+      data-testid="qr-loading"
+      style="background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
+    >
+      <p style="margin: 0; color: var(--espacio-muted);">
+        Loading verified property details...
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import { HttpQrListingRepository } from "../../adapters/httpQrListingRepository";
+    import type { PublicQrListing } from "../../domain/listing";
+    import {
+      extractQrCodeFromLocation,
+      resolvePublicQrRoute,
+    } from "../../services/resolvePublicQrRoute";
+
+    function createEl<K extends keyof HTMLElementTagNameMap>(
+      tag: K,
+      styleText?: string,
+      text?: string
+    ): HTMLElementTagNameMap[K] {
+      const el = document.createElement(tag);
+      if (styleText) {
+        el.setAttribute("style", styleText);
+      }
+      if (text !== undefined) {
+        el.textContent = text;
+      }
+      return el;
+    }
+
+    function addMetric(list: HTMLElement, label: string, value: string): void {
+      const box = createEl("div");
+      const dt = createEl("dt", "font-size: 0.75rem; color: var(--espacio-muted);", label);
+      const dd = createEl("dd", "margin: 0.25rem 0 0; font-weight: 700;", value);
+      box.append(dt, dd);
+      list.append(box);
+    }
+
+    function renderListing(
+      container: HTMLElement,
+      listing: PublicQrListing,
+      shellUrl: string
+    ): void {
+      document.title = `${listing.title} (${listing.code}) — ESPACIO`;
+
+      const article = createEl(
+        "article",
+        "background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
+      );
+      article.dataset.testid = "qr-listing-sheet";
+
+      const headerRow = createEl(
+        "div",
+        "display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap;"
+      );
+
+      const leftCol = createEl("div");
+      const codeBadge = createEl(
+        "span",
+        "display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--espacio-accent); text-transform: uppercase; letter-spacing: 0.05em;",
+        `QR Code: ${listing.code}`
+      );
+      const titleEl = createEl(
+        "h1",
+        "margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);",
+        listing.title
+      );
+      const addressEl = createEl(
+        "p",
+        "margin: 0; color: var(--espacio-muted);",
+        `${listing.address} \u2022 ${listing.city}`
+      );
+      leftCol.append(codeBadge, titleEl, addressEl);
+
+      const rightCol = createEl("div", "text-align: right;");
+      const rateLabel = createEl(
+        "span",
+        "font-size: 0.75rem; color: var(--espacio-muted); display: block;",
+        "Monthly Rate"
+      );
+      const rateValue = createEl(
+        "strong",
+        "font-size: 1.5rem; color: var(--espacio-primary);",
+        `$${listing.monthlyRentUsd} USD/mo`
+      );
+      rightCol.append(rateLabel, rateValue);
+      headerRow.append(leftCol, rightCol);
+
+      const metrics = createEl(
+        "dl",
+        "display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1rem; margin: 1.5rem 0; padding: 1rem; background: var(--espacio-bg); border-radius: 0.5rem;"
+      );
+      addMetric(metrics, "Usable Area", `${listing.usableAreaSqm} m\u00b2`);
+      addMetric(metrics, "Clear Height", `${listing.clearHeightM} m`);
+      addMetric(metrics, "Access Width", `${listing.accessWidthM} m`);
+      addMetric(metrics, "Verified Date", listing.verifiedAt);
+
+      const highlightsTitle = createEl(
+        "h2",
+        "font-size: 1rem; color: var(--espacio-primary);",
+        "Technical Highlights"
+      );
+      const highlightsList = createEl("ul");
+      for (const item of listing.highlights) {
+        highlightsList.append(createEl("li", undefined, item));
+      }
+
+      const actions = createEl(
+        "div",
+        "margin-top: 1.5rem; display: flex; gap: 0.75rem; flex-wrap: wrap;"
+      );
+      const normalizedShell = shellUrl.trim().replace(/\/+$/, "");
+      const scheduleHref = `${normalizedShell}/visits?propertyCode=${encodeURIComponent(listing.code)}`;
+      const scheduleBtn = createEl(
+        "a",
+        "background: var(--espacio-primary); color: #ffffff; padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "Schedule Verified Visit"
+      );
+      scheduleBtn.href = scheduleHref;
+
+      const backBtn = createEl(
+        "a",
+        "border: 1px solid var(--espacio-border); color: var(--espacio-primary); padding: 0.75rem 1.25rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "Back to Directory"
+      );
+      backBtn.href = "/";
+      actions.append(scheduleBtn, backBtn);
+
+      article.append(headerRow, metrics, highlightsTitle, highlightsList, actions);
+      container.replaceChildren(article);
+    }
+
+    function renderError(
+      container: HTMLElement,
+      status: 404 | 503,
+      code: string,
+      errorTitle: string,
+      errorMessage: string
+    ): void {
+      document.title =
+        status === 404
+          ? `QR Not Found (${code}) — ESPACIO`
+          : "Service Unavailable — ESPACIO";
+
+      const section = createEl(
+        "section",
+        status === 404
+          ? "background: var(--espacio-surface); border: 1px solid #fca5a5; border-radius: 0.75rem; padding: 2rem;"
+          : "background: var(--espacio-surface); border: 1px solid #fcd34d; border-radius: 0.75rem; padding: 2rem;"
+      );
+      section.dataset.testid = status === 404 ? "qr-not-found" : "qr-service-error";
+      section.setAttribute("role", "alert");
+
+      const badge = createEl(
+        "span",
+        status === 404
+          ? "display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b91c1c; text-transform: uppercase;"
+          : "display: inline-block; font-size: 0.75rem; font-weight: 700; color: #b45309; text-transform: uppercase;",
+        status === 404
+          ? "HTTP 404 \u2022 Invalid or Expired QR"
+          : "HTTP 503 \u2022 Backend Unavailable"
+      );
+      const heading = createEl(
+        "h1",
+        "margin: 0.25rem 0 0.5rem; color: var(--espacio-primary);",
+        errorTitle
+      );
+      const messageEl = createEl("p", "color: var(--espacio-muted);", errorMessage);
+      const refEl = createEl("p", "font-size: 0.875rem; color: var(--espacio-muted);");
+      refEl.append("Scanned reference: ", createEl("code", undefined, code));
+
+      const backLink = createEl(
+        "a",
+        "display: inline-block; margin-top: 1rem; background: var(--espacio-primary); color: #ffffff; padding: 0.65rem 1.15rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600;",
+        "Return to ESPACIO Directory"
+      );
+      backLink.href = "/";
+
+      section.append(badge, heading, messageEl, refEl, backLink);
+      container.replaceChildren(section);
+    }
+
+    async function bootstrap(): Promise<void> {
+      const root = document.getElementById("qr-app");
+      if (!root) {
+        return;
+      }
+
+      const apiBaseUrl = root.dataset.apiBaseUrl ?? "";
+      const shellUrl = root.dataset.shellUrl ?? "";
+      const code = extractQrCodeFromLocation(
+        window.location.pathname,
+        window.location.search
+      );
+      const repository = new HttpQrListingRepository(apiBaseUrl);
+      const result = await resolvePublicQrRoute(code, repository);
+
+      if (result.status === 200) {
+        renderListing(root, result.listing, shellUrl);
+      } else {
+        renderError(
+          root,
+          result.status,
+          result.code,
+          result.errorTitle,
+          result.errorMessage
+        );
+      }
+    }
+
+    void bootstrap();
+  </script>
+</BaseLayout>
