@@ -104,7 +104,10 @@ export function VisitSchedulingView({
    */
   const onSubmit = async (values: VisitSchedulingInput) => {
     setSubmittedEmail(null);
-    await vm.submit(values);
+    const accepted = await vm.submit(values);
+    if (!accepted) {
+      return;
+    }
     setSubmittedEmail(values.visitorEmail);
     form.reset({
       propertyId: values.propertyId,
@@ -233,7 +236,28 @@ export function VisitSchedulingView({
           </div>
         )}
 
-        {vm.status === "error" && vm.error && (
+        {vm.status === "error" && vm.error && vm.isConflictError && (
+          <div
+            data-testid="visit-scheduling-conflict"
+            role="alert"
+            style={{
+              marginTop: "0.75rem",
+              padding: "0.85rem",
+              border: `1px solid ${vm.tokens.warning}`,
+              backgroundColor: vm.tokens.warningSurface,
+              borderRadius: "0.5rem",
+              color: vm.tokens.danger,
+            }}
+          >
+            <Toast tone="warning" message="Time slot conflict (HTTP 409 — 10-minute Redis lock)" />
+            <p style={{ margin: "0.5rem 0 0.3rem 0" }}>{vm.error}</p>
+            <small style={{ color: vm.tokens.text }}>
+              Your form entries were preserved. Select another time slot and submit again.
+            </small>
+          </div>
+        )}
+
+        {vm.status === "error" && vm.error && !vm.isConflictError && (
           <p role="alert" className="espacio-field__error" style={{ marginTop: "0.75rem" }}>
             {vm.error}
           </p>

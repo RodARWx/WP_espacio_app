@@ -41,13 +41,16 @@ export interface VisitSchedulingViewModel {
   result: VisitSchedulingResult | null;
   /** User-facing error message when submission fails. */
   error: string | null;
+  /** True when the error corresponds to an HTTP 409 Redis slot lock conflict. */
+  isConflictError: boolean;
   /**
    * Submits a validated visit scheduling payload through the offline-first
    * TanStack Query mutation and repository port.
    *
    * @param input - Validated form values.
+   * @returns True when queued offline or submitted cleanly; false on error.
    */
-  submit: (input: VisitSchedulingInput) => Promise<void>;
+  submit: (input: VisitSchedulingInput) => Promise<boolean>;
   /** Resets status/result/error to the initial idle state. */
   reset: () => void;
 }
@@ -107,13 +110,19 @@ export function useVisitSchedulingViewModel(
     return "idle";
   }, [isPausedOffline, mutation.isError, mutation.isPending, mutation.isSuccess]);
 
+  const errorMessage = mutation.error?.message ?? null;
+  const isConflictError =
+    status === "error" &&
+    errorMessage !== null &&
+    /409|redis lock|locked|conflict|INV_03/i.test(errorMessage);
+
   /**
    * Handles form submission.
    * When offline, queues the mutation in TanStack Query (`offlineFirst`) without
    * blocking the UI; when online, awaits completion and surfaces errors.
    */
   const submit = useCallback(
-    async (input: VisitSchedulingInput) => {
+    async (input: VisitSchedulingInput): Promise<boolean> => {
       const payload: VisitSchedulingRequest = {
         ...input,
         idempotencyKey: generateIdempotencyKey(),
@@ -122,14 +131,16 @@ export function useVisitSchedulingViewModel(
       if (!onlineManager.isOnline()) {
         setQueuedOffline(true);
         mutation.mutate(payload);
-        return;
+        return true;
       }
 
       setQueuedOffline(false);
       try {
         await mutation.mutateAsync(payload);
+        return true;
       } catch {
         // Error state is captured by TanStack Query `mutation.error`.
+        return false;
       }
     },
     [mutation]
@@ -148,10 +159,11 @@ export function useVisitSchedulingViewModel(
       isOnline,
       isQueuedOffline: isPausedOffline,
       result: mutation.data ?? null,
-      error: mutation.error?.message ?? null,
+      error: errorMessage,
+      isConflictError,
       submit,
       reset,
     }),
-    [status, isOnline, isPausedOffline, mutation.data, mutation.error, submit, reset]
+    [status, isOnline, isPausedOffline, mutation.data, errorMessage, isConflictError, submit, reset]
   );
 }

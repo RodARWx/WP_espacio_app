@@ -162,6 +162,45 @@ class CatalogDomainRulesTest {
     }
 
     @Test
+    void getPublicPropertyReturnsOnlyAvailableProperties() {
+        UUID availableId = UUID.randomUUID();
+        repositoryPort.save(availableProperty(availableId));
+
+        Property publicProperty = service.getPublicProperty(Property.derivePublicCode(availableId));
+        assertEquals(availableId, publicProperty.propertyId());
+
+        UUID draftId = UUID.randomUUID();
+        repositoryPort.save(new Property(
+                draftId,
+                "landlord-1",
+                "Draft",
+                List.of(new RoomDimension("Main", 5.0, 4.0, 3.0)),
+                new AccessSpecification(1.0, 2.1, 0, true),
+                PropertyStatus.DRAFT
+        ));
+
+        DomainInvariantException draftEx = assertThrows(DomainInvariantException.class, () ->
+                service.getPublicProperty(Property.derivePublicCode(draftId)));
+        assertEquals("PROPERTY_NOT_FOUND", draftEx.errorCode());
+
+        DomainInvariantException unknownEx = assertThrows(DomainInvariantException.class, () ->
+                service.getPublicProperty("ESP-UNKNOWN"));
+        assertEquals("PROPERTY_NOT_FOUND", unknownEx.errorCode());
+    }
+
+    @Test
+    void getPublicPropertyRejectsDeletedProperty() {
+        UUID id = UUID.randomUUID();
+        Property property = availableProperty(id);
+        property.softDelete("admin");
+        repositoryPort.save(property);
+
+        DomainInvariantException ex = assertThrows(DomainInvariantException.class, () ->
+                service.getPublicProperty(Property.derivePublicCode(id)));
+        assertEquals("PROPERTY_DELETED", ex.errorCode());
+    }
+
+    @Test
     void softDeleteIsIdempotentAndDeletedPropertyBecomesInaccessible() {
         UUID id = UUID.randomUUID();
         repositoryPort.save(availableProperty(id));
@@ -218,6 +257,24 @@ class CatalogDomainRulesTest {
         public Property save(Property property) {
             store.put(property.propertyId(), property);
             return property;
+        }
+
+        @Override
+        public Optional<Property> findByPublicCode(String publicCode) {
+            if (publicCode == null || publicCode.isBlank()) {
+                return Optional.empty();
+            }
+            String normalized = publicCode.trim();
+            try {
+                return Optional.ofNullable(store.get(UUID.fromString(normalized)));
+            } catch (IllegalArgumentException ignored) {
+                // resolve by public code
+            }
+            String upper = normalized.toUpperCase();
+            return store.values().stream()
+                    .filter(p -> p.publicCode().equalsIgnoreCase(upper)
+                            || p.propertyId().toString().equalsIgnoreCase(normalized))
+                    .findFirst();
         }
     }
 }

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useMemo } from "react";
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
 import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
@@ -7,11 +7,14 @@ import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
 import { HttpCatalogRepository } from "./adapters/HttpCatalogRepository";
 import { HttpVisitSchedulingRepository } from "./adapters/HttpVisitSchedulingRepository";
+import { resolveGatewayConfig } from "./config/gatewayConfig";
 import { usePropertyCatalog } from "./hooks/usePropertyCatalog";
 import type { CatalogRepository } from "./ports/CatalogRepository";
 import type { VisitSchedulingRepository } from "./ports/VisitSchedulingRepository";
 import type { WorkspaceRepository } from "./ports/WorkspaceRepository";
+import { useAuthSession } from "./stores/useShellStore";
 import { Phase2FormsView } from "./views/Phase2FormsView";
+import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { VisitSchedulingView } from "./views/VisitSchedulingView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
@@ -49,6 +52,9 @@ export function App({
   visitSchedulingRepository = defaultVisitSchedulingRepository,
 }: AppProps = {}) {
   const catalog = usePropertyCatalog(catalogRepository);
+  const authSession = useAuthSession();
+  const gatewayConfig = useMemo(() => resolveGatewayConfig(), []);
+
   const livePropertyOptions = catalog.items.map((item) => ({
     id: item.propertyId,
     label: item.title
@@ -131,9 +137,17 @@ export function App({
           <Route
             path="/catalog/*"
             element={
-              <RemoteErrorBoundary remoteName="mf_catalog">
+              <RemoteErrorBoundary
+                remoteName="mf_catalog"
+                fallback={<PropertyCatalogView repository={catalogRepository} />}
+              >
                 <Suspense fallback={<p>Loading Catalog remote...</p>}>
-                  <CatalogRoutes />
+                  <CatalogRoutes
+                    apiBaseUrl={gatewayConfig.gatewayBaseUrl}
+                    accessToken={authSession.accessToken}
+                    selectedPropertyId={catalog.selectedPropertyId}
+                    onSelectProperty={catalog.setSelectedPropertyId}
+                  />
                 </Suspense>
               </RemoteErrorBoundary>
             }

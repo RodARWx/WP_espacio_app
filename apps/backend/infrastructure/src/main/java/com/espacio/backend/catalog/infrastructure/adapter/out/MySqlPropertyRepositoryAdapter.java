@@ -57,6 +57,26 @@ public class MySqlPropertyRepositoryAdapter implements PropertyRepositoryPort {
     }
 
     @Override
+    public Optional<Property> findByPublicCode(String publicCode) {
+        if (publicCode == null || publicCode.isBlank()) {
+            return Optional.empty();
+        }
+        String normalized = publicCode.trim();
+        try {
+            UUID asUuid = UUID.fromString(normalized);
+            return jpaRepository.findById(asUuid.toString()).map(this::toDomain);
+        } catch (IllegalArgumentException ignored) {
+            // Not a UUID; resolve by deterministic public code.
+        }
+        String normalizedUpper = normalized.toUpperCase();
+        return jpaRepository.findAll().stream()
+                .map(this::toDomain)
+                .filter(p -> p.publicCode().equalsIgnoreCase(normalizedUpper)
+                        || p.propertyId().toString().equalsIgnoreCase(normalized))
+                .findFirst();
+    }
+
+    @Override
     public Property save(Property property) {
         PropertyJpaEntity saved = jpaRepository.save(toEntity(property));
         return toDomain(saved);

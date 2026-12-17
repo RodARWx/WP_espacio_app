@@ -8,11 +8,15 @@ RUN npm install -g pnpm@9.15.0
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
 COPY apps/shell/ ./apps/shell/
+COPY apps/mf-catalog/ ./apps/mf-catalog/
 COPY packages/ ./packages/
 
 RUN if [ -f apps/shell/package.json ]; then \
-      pnpm install --frozen-lockfile --filter shell... && \
-      pnpm --filter shell build && \
+      pnpm install --frozen-lockfile --filter shell... --filter @espacio/mf-catalog... && \
+      VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build && \
+      VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build && \
+      mkdir -p apps/shell/dist/mf-catalog && \
+      cp -r apps/mf-catalog/dist/. apps/shell/dist/mf-catalog/ && \
       find apps/shell/dist -type f -name "*.map" -delete; \
     else \
       mkdir -p apps/shell/dist && \
