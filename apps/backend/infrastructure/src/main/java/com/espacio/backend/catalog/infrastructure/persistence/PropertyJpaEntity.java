@@ -4,7 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
 
 /**
  * JPA entity mapped to the MySQL `properties` table (V1 + V2 + V3).
@@ -14,13 +16,16 @@ import java.time.Instant;
 public class PropertyJpaEntity {
 
     @Id
-    @Column(name = "space_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "space_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String spaceId;
 
-    @Column(name = "owner_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "owner_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String ownerId;
 
-    @Column(name = "user_id", length = 36, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "user_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String userId;
 
     @Column(name = "title", length = 160, nullable = false)
@@ -29,16 +34,21 @@ public class PropertyJpaEntity {
     @Column(name = "zone", length = 120, nullable = false)
     private String zone;
 
-    @Column(name = "property_kind", length = 32, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "property_kind", length = 32, nullable = false,
+            columnDefinition = "ENUM('COMMERCIAL_RETAIL','RESIDENTIAL','WAREHOUSE_STUDIO')")
     private String propertyKind;
 
-    @Column(name = "monthly_rent_cents", nullable = false)
+    @Column(name = "monthly_rent_cents", nullable = false, columnDefinition = "BIGINT UNSIGNED")
     private long monthlyRentCents;
 
-    @Column(name = "currency", length = 3, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "currency", length = 3, nullable = false, columnDefinition = "CHAR(3)")
     private String currency = "USD";
 
-    @Column(name = "status", length = 24, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "status", length = 24, nullable = false,
+            columnDefinition = "ENUM('DRAFT','AVAILABLE','RENTED','ARCHIVED','DELETED')")
     private String status;
 
     @Column(name = "rooms_json", columnDefinition = "JSON")
@@ -53,7 +63,8 @@ public class PropertyJpaEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Column(name = "updated_by", length = 36)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "updated_by", length = 36, columnDefinition = "CHAR(36)")
     private String updatedBy;
 
     @Column(name = "deleted_at")
