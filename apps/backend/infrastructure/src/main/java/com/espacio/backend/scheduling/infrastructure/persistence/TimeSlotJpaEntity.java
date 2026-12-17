@@ -33,7 +33,9 @@ public class TimeSlotJpaEntity {
     @Column(name = "slot_label", length = 32, nullable = false)
     private String slotLabel;
 
-    @Column(name = "status", length = 16, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "status", length = 16, nullable = false,
+            columnDefinition = "ENUM('AVAILABLE','LOCKED','BOOKED','CANCELLED')")
     private String status;
 
     @Column(name = "created_at", nullable = false)

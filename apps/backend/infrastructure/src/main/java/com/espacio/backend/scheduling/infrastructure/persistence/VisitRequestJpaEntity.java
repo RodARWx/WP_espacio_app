@@ -52,7 +52,9 @@ public class VisitRequestJpaEntity {
     @Column(name = "slot_end_at", nullable = false)
     private Instant slotEndAt;
 
-    @Column(name = "status", length = 32, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "status", length = 32, nullable = false,
+            columnDefinition = "ENUM('PENDING_PAYMENT','REQUESTED','CONFIRMED','CHECKED_IN','CANCELLED_BY_TENANT','CANCELLED_BY_LANDLORD','CANCELLED_BY_CLOSURE','LANDLORD_NO_SHOW','EXPIRED','DELETED')")
     private String status;
 
     @Column(name = "lock_expires_at")

@@ -34,16 +34,21 @@ public class PropertyJpaEntity {
     @Column(name = "zone", length = 120, nullable = false)
     private String zone;
 
-    @Column(name = "property_kind", length = 32, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "property_kind", length = 32, nullable = false,
+            columnDefinition = "ENUM('COMMERCIAL_RETAIL','RESIDENTIAL','WAREHOUSE_STUDIO')")
     private String propertyKind;
 
-    @Column(name = "monthly_rent_cents", nullable = false)
+    @Column(name = "monthly_rent_cents", nullable = false, columnDefinition = "BIGINT UNSIGNED")
     private long monthlyRentCents;
 
-    @Column(name = "currency", length = 3, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "currency", length = 3, nullable = false, columnDefinition = "CHAR(3)")
     private String currency = "USD";
 
-    @Column(name = "status", length = 24, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "status", length = 24, nullable = false,
+            columnDefinition = "ENUM('DRAFT','AVAILABLE','RENTED','ARCHIVED','DELETED')")
     private String status;
 
     @Column(name = "rooms_json", columnDefinition = "JSON")
