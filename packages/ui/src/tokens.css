@@ -1,0 +1,15 @@
+/* ESPACIO Figma Design Tokens — Single Source of Truth (@espacio/ui) */
+:root {
+  --espacio-primary: #17324d;
+  --espacio-accent: #20a69a;
+  --espacio-billing: #e67e22;
+  --espacio-surface: #ffffff;
+  --espacio-bg: #f5f7fa;
+  --espacio-border: #cbd5e1;
+  --espacio-text: #1e242b;
+  --espacio-muted: #475569;
+  --espacio-danger: #b91c1c;
+  --espacio-danger-bg: #fef2f2;
+  --espacio-warning: #d97706;
+  --espacio-warning-bg: #fffbeb;
+}

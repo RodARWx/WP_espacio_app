@@ -1,0 +1,36 @@
+{
+  "name": "@espacio/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ESPACIO QA Desktop Application (Electron 33)",
+  "main": "electron/main.cjs",
+  "author": "ESPACIO Team <brayannsa6@gmail.com>",
+  "license": "MIT",
+  "scripts": {
+    "prepare:dist": "node scripts/copy-dist.mjs",
+    "start": "electron .",
+    "build:exe": "node scripts/copy-dist.mjs && electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ec.edu.uce.espacio.qa",
+    "productName": "ESPACIO-QA",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        "dir"
+      ]
+    }
+  }
+}

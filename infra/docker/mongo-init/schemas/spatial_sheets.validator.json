@@ -1,0 +1,56 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": ["propertyId", "propertyKind", "location", "rooms", "accessSpecs", "updatedAt"],
+    "properties": {
+      "propertyId": {
+        "bsonType": "string",
+        "description": "UUID matching MySQL properties.space_id"
+      },
+      "propertyKind": {
+        "enum": ["COMMERCIAL_RETAIL", "RESIDENTIAL", "WAREHOUSE_STUDIO"]
+      },
+      "location": {
+        "bsonType": "object",
+        "required": ["type", "coordinates"],
+        "properties": {
+          "type": { "enum": ["Point"] },
+          "coordinates": {
+            "bsonType": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "bsonType": ["double", "int", "decimal"] }
+          }
+        }
+      },
+      "rooms": {
+        "bsonType": "array",
+        "minItems": 1,
+        "items": {
+          "bsonType": "object",
+          "required": ["name", "length", "width", "height", "usableArea"],
+          "properties": {
+            "name": { "bsonType": "string", "minLength": 1 },
+            "length": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true },
+            "width": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true },
+            "height": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true },
+            "usableArea": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true }
+          }
+        }
+      },
+      "accessSpecs": {
+        "bsonType": "object",
+        "required": ["mainDoorWidth", "mainDoorHeight", "floorLevel", "hasElevator"],
+        "properties": {
+          "mainDoorWidth": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true },
+          "mainDoorHeight": { "bsonType": ["double", "int", "decimal"], "minimum": 0, "exclusiveMinimum": true },
+          "windowWidth": { "bsonType": ["double", "int", "decimal"], "minimum": 0 },
+          "windowHeight": { "bsonType": ["double", "int", "decimal"], "minimum": 0 },
+          "floorLevel": { "bsonType": "int" },
+          "hasElevator": { "bsonType": "bool" }
+        }
+      },
+      "updatedAt": { "bsonType": "date" }
+    }
+  }
+}

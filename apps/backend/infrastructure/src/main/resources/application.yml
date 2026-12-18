@@ -1,0 +1,34 @@
+﻿spring:
+  application:
+    name: espacio-backend
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8443/realms/espacio-qa/protocol/openid-connect/certs}
+
+espacio:
+  security:
+    swagger-public: true
+    cors:
+      allowed-origins:
+        - http://localhost:3000
+        - http://localhost:4321
+        - http://localhost:5173
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

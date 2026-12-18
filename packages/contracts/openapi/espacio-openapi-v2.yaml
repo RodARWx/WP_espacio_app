@@ -1,0 +1,716 @@
+openapi: 3.0.3
+info:
+  title: ESPACIO Backend API - Sprint 4 Contract
+  version: 2.1.0
+  description: >
+    OpenAPI 3.0.3 contract synchronized with the real ESPACIO Sprint 4 backend.
+    Covers Catalog CRUD/publish/Space-Fit, public QR property lookup, and Visit
+    Scheduling (TimeSlots + Redis lock). Identity is resolved from JWT claims
+    (`sub` / `user_id`) by the backend; legacy headers/body identifiers are
+    fallback-only for compatibility.
+servers:
+  - url: http://localhost:8080
+    description: Local backend
+  - url: https://api.qa.espacio.app
+    description: QA
+  - url: https://api.espacio.app
+    description: Production
+
+tags:
+  - name: Public QR
+    description: Public, unauthenticated property lookup for QR landing
+  - name: Catalog
+    description: Property CRUD, publish (INV-01), and Space-Fit (INV-02)
+  - name: Scheduling
+    description: TimeSlots and Visit Requests with Redis atomic lock (INV-03)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        Keycloak OIDC JWT access token. Canonical roles: LANDLORD, TENANT, ADMIN.
+        Backend normalizes legacy aliases OWNER->LANDLORD and VISITOR->TENANT.
+        Actor/tenant identity is resolved from JWT `sub` (or `user_id`) first.
+
+  schemas:
+    ProblemDetail:
+      type: object
+      description: RFC 9457 ProblemDetail as returned by GlobalExceptionHandler.
+      properties:
+        type: { type: string, format: uri, example: "https://api.espacio.ec/errors/property-not-found" }
+        title: { type: string, example: "Domain Invariant Violation" }
+        status: { type: integer, example: 404 }
+        detail: { type: string, example: "Property not found: ESP-11111111" }
+        instance: { type: string, example: "/api/v1/public/properties/ESP-11111111" }
+        errorCode:
+          type: string
+          description: Domain error code. HTTP mapping is status-driven by the backend.
+          example: PROPERTY_NOT_FOUND
+        timestamp: { type: string, format: date-time, example: "2026-12-16T12:00:00Z" }
+
+    RoomPayload:
+      type: object
+      required: [name, length, width, height]
+      properties:
+        name: { type: string, example: "Sala principal" }
+        length: { type: number, format: double, minimum: 0.000001, example: 6.0 }
+        width: { type: number, format: double, minimum: 0.000001, example: 5.0 }
+        height: { type: number, format: double, minimum: 0.000001, example: 3.0 }
+
+    AccessPayload:
+      type: object
+      required: [mainDoorWidth, mainDoorHeight, floorLevel, hasElevator]
+      properties:
+        mainDoorWidth: { type: number, format: double, minimum: 0.000001, example: 1.2 }
+        mainDoorHeight: { type: number, format: double, minimum: 0.000001, example: 2.2 }
+        floorLevel: { type: integer, minimum: 0, example: 0 }
+        hasElevator: { type: boolean, example: true }
+
+    AuditResponse:
+      type: object
+      properties:
+        userId: { type: string, example: "landlord-123" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string, nullable: true }
+        recordStatus: { type: string, example: ACTIVE }
+        deletedAt: { type: string, format: date-time, nullable: true }
+
+    PropertyResponse:
+      type: object
+      description: Internal/authenticated property view (includes landlordId and audit).
+      properties:
+        propertyId: { type: string, format: uuid }
+        landlordId: { type: string }
+        title: { type: string }
+        zone: { type: string }
+        propertyKind: { type: string, example: COMMERCIAL_RETAIL }
+        monthlyRentCents: { type: integer, format: int64, example: 120000 }
+        status: { type: string, enum: [DRAFT, AVAILABLE, RENTED, ARCHIVED, DELETED] }
+        audit: { $ref: '#/components/schemas/AuditResponse' }
+
+    CreatePropertyRequest:
+      type: object
+      required: [title, monthlyRentCents]
+      properties:
+        landlordId: { type: string, description: "Fallback only; JWT identity takes precedence." }
+        title: { type: string }
+        zone: { type: string, default: "Quito Norte" }
+        propertyKind: { type: string, default: COMMERCIAL_RETAIL }
+        monthlyRentCents: { type: integer, format: int64, minimum: 1 }
+        rooms:
+          type: array
+          items: { $ref: '#/components/schemas/RoomPayload' }
+        accessSpecification: { $ref: '#/components/schemas/AccessPayload' }
+
+    UpdatePropertyRequest:
+      type: object
+      description: Partial update; rooms/accessSpecification are optional (GPWP-143).
+      properties:
+        actorId: { type: string, description: "Fallback only; JWT identity takes precedence." }
+        title: { type: string }
+        zone: { type: string }
+        propertyKind: { type: string }
+        monthlyRentCents: { type: integer, format: int64 }
+        rooms:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/RoomPayload' }
+        accessSpecification:
+          allOf: [{ $ref: '#/components/schemas/AccessPayload' }]
+          nullable: true
+
+    PublicRoomResponse:
+      type: object
+      properties:
+        name: { type: string }
+        length: { type: number, format: double }
+        width: { type: number, format: double }
+        height: { type: number, format: double }
+
+    PublicAccessResponse:
+      type: object
+      nullable: true
+      properties:
+        mainDoorWidth: { type: number, format: double }
+        mainDoorHeight: { type: number, format: double }
+        floorLevel: { type: integer }
+        hasElevator: { type: boolean }
+
+    PublicPropertyResponse:
+      type: object
+      description: Public QR-safe property view. No landlordId and no audit/internal metadata.
+      properties:
+        code: { type: string, example: "ESP-11111111" }
+        propertyId: { type: string, format: uuid }
+        title: { type: string }
+        zone: { type: string }
+        propertyKind: { type: string }
+        monthlyRentCents: { type: integer, format: int64 }
+        status: { type: string, enum: [AVAILABLE] }
+        rooms:
+          type: array
+          items: { $ref: '#/components/schemas/PublicRoomResponse' }
+        accessSpecification: { $ref: '#/components/schemas/PublicAccessResponse' }
+
+    PublishResponse:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        status: { type: string, example: AVAILABLE }
+
+    SpaceFitItemPayload:
+      type: object
+      required: [name, length, width, height, quantity]
+      properties:
+        name: { type: string }
+        length: { type: number, format: double, minimum: 0.000001 }
+        width: { type: number, format: double, minimum: 0.000001 }
+        height: { type: number, format: double, minimum: 0.000001 }
+        quantity: { type: integer, minimum: 1 }
+
+    SpaceFitRequest:
+      type: object
+      required: [items]
+      properties:
+        targetRoomName: { type: string, nullable: true }
+        circulationFactor: { type: number, format: double, default: 1.3 }
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/SpaceFitItemPayload' }
+
+    SpaceFitBottleneck:
+      type: object
+      properties:
+        itemName: { type: string }
+        constraint: { type: string, example: DOOR_WIDTH }
+        requiredMeters: { type: number, format: double }
+        availableMeters: { type: number, format: double }
+        message: { type: string }
+
+    SpaceFitEvaluateResponse:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        verdict: { type: string, enum: [FIT, TIGHT, NO_FIT] }
+        requiredAreaWithCirculation: { type: number, format: double }
+        availableRoomArea: { type: number, format: double }
+        bottlenecks:
+          type: array
+          items: { $ref: '#/components/schemas/SpaceFitBottleneck' }
+
+    TimeSlot:
+      type: object
+      description: Real TimeSlot aggregate returned by backend.
+      properties:
+        timeSlotId: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        date: { type: string, format: date, example: "2026-12-20" }
+        slot: { type: string, example: "1400-1430" }
+        status: { type: string, enum: [AVAILABLE, LOCKED, BOOKED] }
+
+    CreateTimeSlotRequest:
+      type: object
+      description: Accepts either date+slot or startTime+endTime (real backend compatibility).
+      properties:
+        date: { type: string, format: date, example: "2026-12-20" }
+        slot: { type: string, example: "1400-1430" }
+        startTime: { type: string, format: date-time, example: "2026-12-20T14:00:00Z" }
+        endTime: { type: string, format: date-time, example: "2026-12-20T14:30:00Z" }
+
+    ScheduleVisitRequest:
+      type: object
+      required: [propertyId, visitorName, slotStartAt, slotEndAt]
+      properties:
+        propertyId: { type: string, format: uuid }
+        tenantId: { type: string, description: "Fallback only; JWT identity takes precedence." }
+        visitorName: { type: string }
+        slotStartAt: { type: string, format: date-time }
+        slotEndAt: { type: string, format: date-time }
+        notes: { type: string, nullable: true }
+
+    UpdateVisitRequest:
+      type: object
+      properties:
+        actorId: { type: string, description: "Fallback only; JWT identity takes precedence." }
+        slotStartAt: { type: string, format: date-time }
+        slotEndAt: { type: string, format: date-time }
+        status: { type: string, enum: [SCHEDULED, CONFIRMED, RESCHEDULED, CANCELED] }
+
+    VisitAuditResponse:
+      type: object
+      properties:
+        userId: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string, nullable: true }
+        recordStatus: { type: string, example: ACTIVE }
+        deletedAt: { type: string, format: date-time, nullable: true }
+
+    VisitResponse:
+      type: object
+      properties:
+        visitId: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        tenantId: { type: string }
+        visitorName: { type: string }
+        slotStartAt: { type: string, format: date-time }
+        slotEndAt: { type: string, format: date-time }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [SCHEDULED, CONFIRMED, RESCHEDULED, CANCELED, DELETED] }
+        audit: { $ref: '#/components/schemas/VisitAuditResponse' }
+
+    CreateVisitRequestPayload:
+      type: object
+      description: Optional body; tenant identity is resolved from JWT first.
+      properties:
+        tenantId: { type: string, format: uuid, nullable: true }
+
+    VisitRequestLockResponse:
+      type: object
+      description: Response from POST /api/v1/time-slots/{timeSlotId}/visit-requests.
+      properties:
+        visitRequestId: { type: string, format: uuid }
+        timeSlotId: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        tenantId: { type: string }
+        status: { type: string, example: PENDING_PAYMENT }
+        lockTtlMinutes: { type: integer, example: 10 }
+        lockKey: { type: string }
+        lockExpiresAt: { type: string, format: date-time }
+        visitCheckInToken: { type: string, nullable: true }
+
+  responses:
+    Unauthorized:
+      description: Missing or invalid JWT
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    Forbidden:
+      description: Authenticated but role not allowed
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    ConflictLocked:
+      description: INV-03 slot lock conflict
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    GoneDeleted:
+      description: Resource logically deleted (HTTP 410)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    Unprocessable:
+      description: Domain invariant violation (HTTP 422)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+
+paths:
+  /api/v1/public/properties/{code}:
+    get:
+      operationId: getPublicPropertyByCode
+      tags: [Public QR]
+      summary: Get public property by QR code (no auth)
+      description: >
+        Public endpoint (no JWT). Resolves by public code (ESP-XXXXXXXX, case-insensitive)
+        or by property UUID. Only AVAILABLE properties are exposed.
+      security: []
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema: { type: string }
+          example: ESP-11111111
+      responses:
+        '200':
+          description: Public property found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicPropertyResponse' }
+        '404':
+          description: Not found or not publicly visible (DRAFT/RENTED/ARCHIVED/unknown)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              example:
+                type: "https://api.espacio.ec/errors/property-not-found"
+                title: "Domain Invariant Violation"
+                status: 404
+                detail: "Property not found: ESP-11111111"
+                instance: "/api/v1/public/properties/ESP-11111111"
+                errorCode: "PROPERTY_NOT_FOUND"
+                timestamp: "2026-12-16T12:00:00Z"
+        '410':
+          description: Property logically deleted
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+              example:
+                type: "https://api.espacio.ec/errors/property-deleted"
+                title: "Domain Invariant Violation"
+                status: 410
+                detail: "Property has been logically deleted: 11111111-1111-4111-8111-111111111111"
+                instance: "/api/v1/public/properties/ESP-11111111"
+                errorCode: "PROPERTY_DELETED"
+                timestamp: "2026-12-16T12:00:00Z"
+
+  /api/v1/properties:
+    get:
+      operationId: listProperties
+      tags: [Catalog]
+      summary: List active properties (authenticated)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Active properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PropertyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createProperty
+      tags: [Catalog]
+      summary: Create property (LANDLORD/ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePropertyRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PropertyResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/properties/{propertyId}:
+    parameters:
+      - in: path
+        name: propertyId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getPropertyById
+      tags: [Catalog]
+      summary: Get property by ID (authenticated)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Property
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PropertyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+    put:
+      operationId: updateProperty
+      tags: [Catalog]
+      summary: Update property (LANDLORD/ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePropertyRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PropertyResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      operationId: softDeleteProperty
+      tags: [Catalog]
+      summary: Soft-delete property (LANDLORD/ADMIN)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Soft-deleted (logical delete)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PropertyResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+
+  /api/v1/properties/{propertyId}/publish:
+    post:
+      operationId: publishProperty
+      tags: [Catalog]
+      summary: Publish property (LANDLORD/ADMIN, INV-01)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublishResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/properties/{propertyId}/space-fit:
+    post:
+      operationId: evaluateSpaceFit
+      tags: [Catalog]
+      summary: Evaluate Space-Fit (TENANT/LANDLORD/ADMIN, INV-02)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: propertyId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpaceFitRequest' }
+      responses:
+        '200':
+          description: Evaluation result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceFitEvaluateResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/properties/{propertyId}/time-slots:
+    parameters:
+      - in: path
+        name: propertyId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: listTimeSlots
+      tags: [Scheduling]
+      summary: List time slots for a property
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TimeSlot' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createTimeSlot
+      tags: [Scheduling]
+      summary: Create time slot (LANDLORD/ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTimeSlotRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimeSlot' }
+        '400':
+          description: Validation/format error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConflictLocked' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/time-slots/{timeSlotId}/visit-requests:
+    post:
+      operationId: createVisitRequestForTimeSlot
+      tags: [Scheduling]
+      summary: Acquire Redis lock and create visit request (TENANT/LANDLORD/ADMIN, INV-03)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: timeSlotId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: X-Tenant-ID
+          required: false
+          schema: { type: string, format: uuid }
+          description: Fallback only when JWT identity is not a valid UUID.
+        - in: header
+          name: X-User-Id
+          required: false
+          schema: { type: string }
+          description: Fallback only when JWT identity is not a valid UUID.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVisitRequestPayload' }
+      responses:
+        '201':
+          description: Visit request created and slot locked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitRequestLockResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConflictLocked' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/visits:
+    get:
+      operationId: listVisits
+      tags: [Scheduling]
+      summary: List active visits (optionally by propertyId)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: propertyId
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/VisitResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      operationId: scheduleVisit
+      tags: [Scheduling]
+      summary: Schedule visit (TENANT/LANDLORD/ADMIN)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleVisitRequest' }
+      responses:
+        '201':
+          description: Scheduled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitResponse' }
+        '400':
+          description: Validation error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConflictLocked' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
+  /api/v1/visits/{visitId}:
+    parameters:
+      - in: path
+        name: visitId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getVisitById
+      tags: [Scheduling]
+      summary: Get visit by ID
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Visit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+    patch:
+      operationId: updateVisit
+      tags: [Scheduling]
+      summary: Update/reschedule/cancel visit
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateVisitRequest' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConflictLocked' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      operationId: softDeleteVisit
+      tags: [Scheduling]
+      summary: Soft-delete visit
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Soft-deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/GoneDeleted' }

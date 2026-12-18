@@ -1,0 +1,831 @@
+{
+  "info": {
+    "name": "ESPACIO - Sprint 4 Real Backend",
+    "_postman_id": "7c7e1d6c-7a7f-4f14-9e5d-4b0c8d1a2f34",
+    "description": "Postman collection synchronized with the real ESPACIO Sprint 4 backend (catalog, public QR, scheduling). Uses {{token}} JWT (canonical roles: LANDLORD/TENANT/ADMIN).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "publicCode",
+      "value": "ESP-11111111"
+    },
+    {
+      "key": "propertyId",
+      "value": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "key": "timeSlotId",
+      "value": "22222222-2222-4222-8222-222222222222"
+    },
+    {
+      "key": "visitId",
+      "value": "33333333-3333-4333-8333-333333333333"
+    },
+    {
+      "key": "tenantId",
+      "value": "71202000-d80b-4d21-8f35-d74decd85873"
+    }
+  ],
+  "item": [
+    {
+      "name": "Public QR",
+      "item": [
+        {
+          "name": "[GET] /api/v1/public/properties/{code} - getPublicPropertyByCode",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/public/properties/{{publicCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "public",
+                "properties",
+                "{{publicCode}}"
+              ]
+            },
+            "description": "Public QR property lookup (no JWT). Returns only AVAILABLE properties."
+          },
+          "response": [
+            {
+              "name": "200 - Public property found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/public/properties/{{publicCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "public",
+                    "properties",
+                    "{{publicCode}}"
+                  ]
+                },
+                "description": "Public QR property lookup (no JWT). Returns only AVAILABLE properties."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"ESP-11111111\",\n  \"propertyId\": \"11111111-1111-4111-8111-111111111111\",\n  \"title\": \"Local Comercial Centro\",\n  \"zone\": \"Quito Centro\",\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"monthlyRentCents\": 120000,\n  \"status\": \"AVAILABLE\",\n  \"rooms\": [\n    {\n      \"name\": \"Sala principal\",\n      \"length\": 6.0,\n      \"width\": 5.0,\n      \"height\": 3.0\n    }\n  ],\n  \"accessSpecification\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.2,\n    \"floorLevel\": 0,\n    \"hasElevator\": true\n  }\n}"
+            },
+            {
+              "name": "404 - Not found / not public",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/public/properties/{{publicCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "public",
+                    "properties",
+                    "{{publicCode}}"
+                  ]
+                },
+                "description": "Public QR property lookup (no JWT). Returns only AVAILABLE properties."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/property-not-found\",\n  \"title\": \"Domain Invariant Violation\",\n  \"status\": 404,\n  \"detail\": \"Property not found: ESP-11111111\",\n  \"instance\": \"/api/v1/public/properties/ESP-11111111\",\n  \"errorCode\": \"PROPERTY_NOT_FOUND\",\n  \"timestamp\": \"2026-12-16T12:00:00Z\"\n}"
+            },
+            {
+              "name": "410 - Logically deleted",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/public/properties/{{publicCode}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "public",
+                    "properties",
+                    "{{publicCode}}"
+                  ]
+                },
+                "description": "Public QR property lookup (no JWT). Returns only AVAILABLE properties."
+              },
+              "status": "Gone",
+              "code": 410,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"https://api.espacio.ec/errors/property-deleted\",\n  \"title\": \"Domain Invariant Violation\",\n  \"status\": 410,\n  \"detail\": \"Property has been logically deleted: 11111111-1111-4111-8111-111111111111\",\n  \"instance\": \"/api/v1/public/properties/ESP-11111111\",\n  \"errorCode\": \"PROPERTY_DELETED\",\n  \"timestamp\": \"2026-12-16T12:00:00Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "[GET] /api/v1/properties - listProperties",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties"
+              ]
+            },
+            "description": "List active properties (authenticated).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/properties - createProperty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties"
+              ]
+            },
+            "description": "Create property (LANDLORD/ADMIN).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"landlordId\": \"landlord-demo-01\",\n  \"title\": \"Local Comercial Centro\",\n  \"zone\": \"Quito Centro\",\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"monthlyRentCents\": 120000,\n  \"rooms\": [\n    {\n      \"name\": \"Sala principal\",\n      \"length\": 6.0,\n      \"width\": 5.0,\n      \"height\": 3.0\n    }\n  ],\n  \"accessSpecification\": {\n    \"mainDoorWidth\": 1.2,\n    \"mainDoorHeight\": 2.2,\n    \"floorLevel\": 0,\n    \"hasElevator\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[GET] /api/v1/properties/{propertyId} - getPropertyById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}"
+              ]
+            },
+            "description": "Get property by ID (authenticated).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[PUT] /api/v1/properties/{propertyId} - updateProperty",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}"
+              ]
+            },
+            "description": "Update property (LANDLORD/ADMIN). rooms/accessSpecification optional (GPWP-143).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"landlord-demo-01\",\n  \"title\": \"Local Comercial Centro (Actualizado)\",\n  \"zone\": \"Quito Norte\",\n  \"propertyKind\": \"COMMERCIAL_RETAIL\",\n  \"monthlyRentCents\": 135000,\n  \"rooms\": [\n    {\n      \"name\": \"Sala principal\",\n      \"length\": 6.5,\n      \"width\": 5.0,\n      \"height\": 3.0\n    }\n  ],\n  \"accessSpecification\": {\n    \"mainDoorWidth\": 1.3,\n    \"mainDoorHeight\": 2.2,\n    \"floorLevel\": 0,\n    \"hasElevator\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[DELETE] /api/v1/properties/{propertyId} - softDeleteProperty",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}"
+              ]
+            },
+            "description": "Soft-delete property (LANDLORD/ADMIN).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/publish - publishProperty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "publish"
+              ]
+            },
+            "description": "Publish property (LANDLORD/ADMIN, INV-01).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/space-fit - evaluateSpaceFit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/space-fit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "space-fit"
+              ]
+            },
+            "description": "Evaluate Space-Fit (TENANT/LANDLORD/ADMIN, INV-02).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRoomName\": \"Sala principal\",\n  \"circulationFactor\": 1.3,\n  \"items\": [\n    {\n      \"name\": \"Camilla\",\n      \"length\": 2.0,\n      \"width\": 0.8,\n      \"height\": 0.7,\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scheduling",
+      "item": [
+        {
+          "name": "[GET] /api/v1/properties/{propertyId}/time-slots - listTimeSlots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "time-slots"
+              ]
+            },
+            "description": "List time slots for a property.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/properties/{propertyId}/time-slots - createTimeSlot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/properties/{{propertyId}}/time-slots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "properties",
+                "{{propertyId}}",
+                "time-slots"
+              ]
+            },
+            "description": "Create time slot (LANDLORD/ADMIN). Accepts date+slot or startTime+endTime.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-20\",\n  \"slot\": \"1400-1430\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/time-slots/{timeSlotId}/visit-requests - createVisitRequestForTimeSlot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Tenant-ID",
+                "value": "{{tenantId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/time-slots/{{timeSlotId}}/visit-requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "time-slots",
+                "{{timeSlotId}}",
+                "visit-requests"
+              ]
+            },
+            "description": "Acquire Redis lock and create visit request (TENANT/LANDLORD/ADMIN, INV-03). JWT identity is primary; headers/body are fallback.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantId\": \"{{tenantId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[GET] /api/v1/visits - listVisits",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits?propertyId={{propertyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visits"
+              ],
+              "query": [
+                {
+                  "key": "propertyId",
+                  "value": "{{propertyId}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List active visits (optionally by propertyId).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[POST] /api/v1/visits - scheduleVisit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visits"
+              ]
+            },
+            "description": "Schedule visit (TENANT/LANDLORD/ADMIN).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"propertyId\": \"{{propertyId}}\",\n  \"tenantId\": \"{{tenantId}}\",\n  \"visitorName\": \"Ana Tenant\",\n  \"slotStartAt\": \"2026-12-20T14:00:00Z\",\n  \"slotEndAt\": \"2026-12-20T14:30:00Z\",\n  \"notes\": \"Primera visita\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[GET] /api/v1/visits/{visitId} - getVisitById",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits/{{visitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visits",
+                "{{visitId}}"
+              ]
+            },
+            "description": "Get visit by ID.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[PATCH] /api/v1/visits/{visitId} - updateVisit",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits/{{visitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visits",
+                "{{visitId}}"
+              ]
+            },
+            "description": "Update/reschedule/cancel visit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actorId\": \"{{tenantId}}\",\n  \"slotStartAt\": \"2026-12-20T15:00:00Z\",\n  \"slotEndAt\": \"2026-12-20T15:30:00Z\",\n  \"status\": \"RESCHEDULED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "[DELETE] /api/v1/visits/{visitId} - softDeleteVisit",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/visits/{{visitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "visits",
+                "{{visitId}}"
+              ]
+            },
+            "description": "Soft-delete visit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

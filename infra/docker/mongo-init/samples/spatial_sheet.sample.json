@@ -1,0 +1,41 @@
+{
+  "propertyId": "550e8400-e29b-41d4-a716-446655440000",
+  "propertyKind": "COMMERCIAL_RETAIL",
+  "location": {
+    "type": "Point",
+    "coordinates": [-78.4851, -0.1807]
+  },
+  "rooms": [
+    {
+      "name": "Main Salon",
+      "length": 9.2,
+      "width": 6.5,
+      "height": 2.85,
+      "usableArea": 59.8
+    },
+    {
+      "name": "Restroom",
+      "length": 2.2,
+      "width": 1.6,
+      "height": 2.6,
+      "usableArea": 3.52
+    }
+  ],
+  "accessSpecs": {
+    "mainDoorWidth": 1.2,
+    "mainDoorHeight": 2.25,
+    "windowWidth": 2.4,
+    "windowHeight": 1.4,
+    "floorLevel": 1,
+    "hasElevator": false
+  },
+  "referenceSketch": {
+    "url": "https://cdn.espacio.app/sketches/550e8400-2d.webp",
+    "mimeType": "image/webp"
+  },
+  "listingQrCode": {
+    "codeId": "qr-550e8400",
+    "landingUrl": "https://qa.espacio.app/p/550e8400"
+  },
+  "updatedAt": { "$date": "2026-11-29T15:00:00Z" }
+}

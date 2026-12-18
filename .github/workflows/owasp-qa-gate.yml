@@ -1,0 +1,26 @@
+name: OWASP QA Security Gate
+
+on:
+  pull_request:
+    branches: [develop, qa, main]
+  push:
+    branches: [develop, qa]
+
+jobs:
+  owasp-repo-and-unit-checks:
+    name: OWASP Repo Scan & Security Guard Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run OWASP static baseline check (secrets, SQLi, CORS, SSRF)
+        run: node infra/security/owasp-baseline-check.mjs --mode repo --path .
+
+      - name: Run security guard unit tests
+        run: node --test infra/security/*.test.mjs
