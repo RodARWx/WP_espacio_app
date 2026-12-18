@@ -21,7 +21,69 @@ importers:
         specifier: ^25.1.8
         version: 25.1.8(electron-builder-squirrel-windows@25.1.8)
 
+  apps/mf-admin:
+    dependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      react-router-dom:
+        specifier: ^7.1.0
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@module-federation/vite':
+        specifier: ^1.2.4
+        version: 1.25.2(typescript@5.9.3)(vite@6.4.6(@types/node@26.6.11)(yaml@2.9.1))
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.4
+        version: 4.7.0(vite@6.4.6(@types/node@26.6.11)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.11
+        version: 6.4.6(@types/node@26.6.11)(yaml@2.9.1)
+
   apps/mf-catalog:
+    dependencies:
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.3.1(react@19.3.1)
+      react-router-dom:
+        specifier: ^7.1.0
+        version: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@module-federation/vite':
+        specifier: ^1.2.4
+        version: 1.25.2(typescript@5.9.3)(vite@6.4.6(@types/node@26.6.11)(yaml@2.9.1))
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.0.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: ^4.3.4
+        version: 4.7.0(vite@6.4.6(@types/node@26.6.11)(yaml@2.9.1))
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vite:
+        specifier: ^6.0.11
+        version: 6.4.6(@types/node@26.6.11)(yaml@2.9.1)
+
+  apps/mf-host:
     dependencies:
       react:
         specifier: ^19.0.0
@@ -6225,11 +6287,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@mdx-js/react@3.1.1(@types/react@19.3.3)(react@18.3.1)':
+  '@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1)':
     dependencies:
       '@types/mdx': 2.0.14
       '@types/react': 19.3.3
-      react: 18.3.1
+      react: 19.3.1
 
   '@module-federation/dts-plugin@2.9.4(typescript@5.9.3)':
     dependencies:
@@ -6448,12 +6510,12 @@ snapshots:
 
   '@storybook/addon-docs@8.6.14(@types/react@19.3.3)(storybook@8.6.19(prettier@3.10.2))':
     dependencies:
-      '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@18.3.1)
-      '@storybook/blocks': 8.6.14(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.19(prettier@3.10.2))
+      '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
+      '@storybook/blocks': 8.6.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@8.6.19(prettier@3.10.2))
       '@storybook/csf-plugin': 8.6.14(storybook@8.6.19(prettier@3.10.2))
-      '@storybook/react-dom-shim': 8.6.14(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.19(prettier@3.10.2))
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      '@storybook/react-dom-shim': 8.6.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@8.6.19(prettier@3.10.2))
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
       storybook: 8.6.19(prettier@3.10.2)
       ts-dedent: 2.3.0
     transitivePeerDependencies:
@@ -6501,14 +6563,14 @@ snapshots:
       memoizerific: 1.11.3
       storybook: 8.6.19(prettier@3.10.2)
 
-  '@storybook/blocks@8.6.14(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.19(prettier@3.10.2))':
+  '@storybook/blocks@8.6.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@8.6.19(prettier@3.10.2))':
     dependencies:
-      '@storybook/icons': 1.6.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@storybook/icons': 1.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       storybook: 8.6.19(prettier@3.10.2)
       ts-dedent: 2.3.0
     optionalDependencies:
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@storybook/builder-vite@8.6.19(storybook@8.6.19(prettier@3.10.2))(vite@5.4.21(@types/node@26.6.11))':
     dependencies:
@@ -6559,10 +6621,10 @@ snapshots:
 
   '@storybook/global@5.0.0': {}
 
-  '@storybook/icons@1.6.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@storybook/icons@1.6.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@storybook/manager-api@8.6.14(storybook@8.6.19(prettier@3.10.2))':
     dependencies:
@@ -6584,6 +6646,12 @@ snapshots:
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
+      storybook: 8.6.19(prettier@3.10.2)
+
+  '@storybook/react-dom-shim@8.6.14(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@8.6.19(prettier@3.10.2))':
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
       storybook: 8.6.19(prettier@3.10.2)
 
   '@storybook/react-dom-shim@8.6.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@8.6.19(prettier@3.10.2))':

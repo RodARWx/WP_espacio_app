@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
+import { SpaceFitDrawer } from "./components/SpaceFitDrawer";
+import { MOCK_PROPERTIES } from "./data/mockProperties";
+import "./styles/catalog.css";
+import type { PropertyCatalogItem, PropertyKind } from "./types/catalog";
 
 const AUTH_SESSION_STORAGE_KEY = "ESPACIO_KEYCLOAK_AUTH_SESSION";
 
@@ -111,6 +115,7 @@ export function CatalogRoutes({
   const [isLoading, setIsLoading] = useState(initialItems === undefined);
   const [authRequired, setAuthRequired] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [evaluatingItem, setEvaluatingItem] = useState<PropertyCatalogItem | null>(null);
 
   const resolvedBaseUrl = useMemo(() => normalizeBaseUrl(apiBaseUrl), [apiBaseUrl]);
   const resolvedToken = accessToken !== undefined ? accessToken : readStoredAccessToken();
@@ -347,6 +352,31 @@ export function CatalogRoutes({
                     </span>
                   )}
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fallback = MOCK_PROPERTIES[0];
+                      setEvaluatingItem({
+                        spaceId: item.propertyId,
+                        title: item.title,
+                        description: fallback.description,
+                        zone: item.zone ?? "Quito",
+                        propertyKind: (item.propertyKind as PropertyKind) || "COMMERCIAL_RETAIL",
+                        monthlyRent: item.monthlyRent ?? fallback.monthlyRent,
+                        currency: "USD",
+                        status: (item.status as PropertyCatalogItem["status"]) || "AVAILABLE",
+                        verifiedAt: fallback.verifiedAt,
+                        rooms: fallback.rooms,
+                        accessSpecs: fallback.accessSpecs,
+                        highlights: fallback.highlights,
+                      });
+                    }}
+                    className="catalog-btn catalog-btn--secondary"
+                    style={{ height: "auto", padding: "0.4rem 0.75rem", fontSize: "0.85rem" }}
+                  >
+                    Space-Fit (INV-02)
+                  </button>
+
                   {inRouter ? (
                     <Link
                       to={`/visits?propertyId=${encodeURIComponent(item.propertyId)}`}
@@ -386,6 +416,11 @@ export function CatalogRoutes({
           })}
         </ul>
       )}
+
+      <SpaceFitDrawer
+        property={evaluatingItem}
+        onClose={() => setEvaluatingItem(null)}
+      />
     </section>
   );
 }
