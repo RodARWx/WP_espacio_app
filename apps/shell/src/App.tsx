@@ -17,8 +17,11 @@ import { Phase2FormsView } from "./views/Phase2FormsView";
 import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { VisitSchedulingView } from "./views/VisitSchedulingView";
 import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
+import "./styles/shell.css";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
+const HostRoutes = lazy(() => import("mf_host/HostRoutes"));
+const AdminRoutes = lazy(() => import("mf_admin/AdminRoutes"));
 const defaultWorkspaceRepository = new HttpWorkspaceRepository();
 const defaultCatalogRepository = new HttpCatalogRepository();
 const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
@@ -29,16 +32,8 @@ export interface AppProps {
   visitSchedulingRepository?: VisitSchedulingRepository;
 }
 
-const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
-  color: isActive ? ESPACIO_THEME_TOKENS.surface : ESPACIO_THEME_TOKENS.primary,
-  backgroundColor: isActive ? ESPACIO_THEME_TOKENS.primary : "transparent",
-  border: `1px solid ${isActive ? ESPACIO_THEME_TOKENS.primary : ESPACIO_THEME_TOKENS.border}`,
-  borderRadius: "0.45rem",
-  padding: "0.35rem 0.75rem",
-  textDecoration: "none",
-  fontWeight: 600,
-  fontSize: "0.85rem",
-});
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  isActive ? "shell-nav__link shell-nav__link--active" : "shell-nav__link";
 
 /**
  * Top-level Module Federation host shell routing to federated remote modules
@@ -65,56 +60,53 @@ export function App({
 
   return (
     <div
+      className="shell-layout"
       style={{
-        fontFamily: "system-ui, sans-serif",
-        margin: "0 auto",
-        maxWidth: "64rem",
-        padding: "1.5rem",
         backgroundColor: ESPACIO_THEME_TOKENS.background,
         color: ESPACIO_THEME_TOKENS.text,
-        minHeight: "100vh",
       }}
     >
-      <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "1rem",
-          borderBottom: `2px solid ${ESPACIO_THEME_TOKENS.accent}`,
-          paddingBottom: "1rem",
-          marginBottom: "1.5rem",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontSize: "1.5rem", color: ESPACIO_THEME_TOKENS.primary }}>
-            ESPACIO Shell
-          </h1>
-          <small style={{ color: ESPACIO_THEME_TOKENS.muted }}>
-            React {React.version} &bull; Vite Module Federation Host
-          </small>
+      <header className="shell-topbar">
+        <div className="shell-topbar__inner">
+          <div className="shell-brand">
+            <span className="shell-brand__mark" aria-hidden="true">
+              E²
+            </span>
+            <div>
+              <h1 style={{ margin: 0, fontSize: "1.1rem", color: "#ffffff", lineHeight: 1.15 }}>
+                ESPACIO Shell
+              </h1>
+              <small className="shell-brand__subtitle">
+                React {React.version} &bull; Vite Module Federation Host
+              </small>
+            </div>
+          </div>
+          <nav aria-label="Main navigation" className="shell-nav">
+            <NavLink to="/catalog" className={navClass}>
+              Catalog
+            </NavLink>
+            <NavLink to="/visits" className={navClass}>
+              Schedule Visit
+            </NavLink>
+            <NavLink to="/space-fit" className={navClass}>
+              Space-Fit
+            </NavLink>
+            <NavLink to="/workspace" className={navClass}>
+              Workspace
+            </NavLink>
+            <NavLink to="/host" className={navClass}>
+              Arrendador
+            </NavLink>
+            <NavLink to="/admin" className={navClass}>
+              Admin
+            </NavLink>
+          </nav>
         </div>
-        <nav aria-label="Main navigation" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <NavLink to="/catalog" style={navLinkStyle}>
-            Catalog
-          </NavLink>
-          <NavLink to="/visits" style={navLinkStyle}>
-            Schedule Visit
-          </NavLink>
-          <NavLink to="/space-fit" style={navLinkStyle}>
-            Space-Fit
-          </NavLink>
-          <NavLink to="/workspace" style={navLinkStyle}>
-            Workspace
-          </NavLink>
-        </nav>
       </header>
 
-      <NetworkSyncBanner />
-      <AuthSessionBar />
-
-      <main>
+      <main className="shell-main">
+        <NetworkSyncBanner />
+        <AuthSessionBar />
         <Routes>
           <Route path="/" element={<Navigate to="/catalog" replace />} />
           <Route
@@ -148,6 +140,26 @@ export function App({
                     selectedPropertyId={catalog.selectedPropertyId}
                     onSelectProperty={catalog.setSelectedPropertyId}
                   />
+                </Suspense>
+              </RemoteErrorBoundary>
+            }
+          />
+          <Route
+            path="/host/*"
+            element={
+              <RemoteErrorBoundary remoteName="mf_host">
+                <Suspense fallback={<p>Cargando Portal del Arrendador...</p>}>
+                  <HostRoutes />
+                </Suspense>
+              </RemoteErrorBoundary>
+            }
+          />
+          <Route
+            path="/admin/*"
+            element={
+              <RemoteErrorBoundary remoteName="mf_admin">
+                <Suspense fallback={<p>Cargando Consola Admin...</p>}>
+                  <AdminRoutes />
                 </Suspense>
               </RemoteErrorBoundary>
             }
