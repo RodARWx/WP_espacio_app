@@ -87,8 +87,8 @@ jobs:
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
-          VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com:8080' }}
-          PUBLIC_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com:8080' }}
+          VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
+          PUBLIC_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
         run: |
           VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build
           VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build
