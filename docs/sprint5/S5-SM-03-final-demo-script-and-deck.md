@@ -50,6 +50,6 @@
 | **3** | **High-Level & Software Architecture** | `Architecture` | `arch-14a` (AWS S3/ALB/EC2) & `arch-14b` (Hexagonal + MVVM + 3-tier state) |
 | **4** | **Frontend: Microfrontends, Astro & Offline** | `Frontend / UX` | `shell` + `mf-catalog`, `@espacio/ui`, Astro `public-qr`, Zod/RHF + TanStack Query |
 | **5** | **Backend, Security & Persistence** | `Backend` | Spring Boot Hexagonal, Keycloak JWT/RBAC, MySQL + MongoDB + Redis 10-min lock, Stripe |
-| **6** | **DevOps, CI/CD & Observability** | `DevOps / SRE` | `develop -> qa -> main` pipeline, OWASP gate, Docker, Sentry + Site24x7, n8n |
+| **6** | **DevOps, CI/CD & Observability** | `DevOps / SRE` | `develop -> qa -> main` pipeline, OWASP gate, Docker, Sentry + Site24x7, n8n, **AWS QA/PROD account isolation recommendation** |
 | **7** | **26-Requirement Compliance & QA** | `QA / SM` | Checklist coverage summary + live smoke test results (`SMK-10`..`SMK-15`) |
 | **8** | **Live Production Demo & Q&A** | `Live Demo` | Demo flow roadmap + QR / PROD links + Q&A |

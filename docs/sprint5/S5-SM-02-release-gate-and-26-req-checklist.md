@@ -36,7 +36,7 @@
 | 3 | **Multiplatform (Web, Mobile, Desktop, RBAC)** | In Progress | Web (`apps/shell`) + Keycloak RBAC active; `apps/mobile` (Capacitor) & `apps/desktop` (Electron) wrappers need PROD build verification | `GPWP-189` (FE) |
 | 4 | **Microfrontends** | In Progress | `apps/shell` + `apps/mf-catalog` (Module Federation); PR #85 open for unified MFE views (`GPWP-177`) | `GPWP-188` (FE) |
 | 5 | **Security (Cloudflare / Keycloak / CORS)** | In Progress | Keycloak OIDC PKCE + JWT + CORS active; Cloudflare HTTPS routing to be finalized in QA/PROD | `GPWP-184` (OPS) |
-| 6 | **AWS + PaaS (S3, EC2, ALB, etc.)** | Ready | AWS S3 static frontends + EC2 Docker Compose + AWS ALB (`cd-qa-deploy.yml`, `cd-prod-deploy.yml`) | `GPWP-184`, `GPWP-186` (OPS) |
+| 6 | **AWS + PaaS (S3, EC2, ALB, etc.)** | In Progress | AWS S3 static frontends + EC2 Docker Compose + AWS ALB (`cd-qa-deploy.yml`, `cd-prod-deploy.yml`). **Recommendation:** isolate QA and PROD in separate AWS accounts | `GPWP-184`, `GPWP-185`, `GPWP-186` (OPS) |
 | 7 | **Payment Gateway (Stripe)** | Pending | `POST /api/v1/webhooks/stripe` permitAll exists; Stripe checkout, webhook & refund flow in Sprint 5 | `GPWP-182` (BE) |
 | 8 | **Testing in CI/CD (Unit, Functional, E2E, k6)** | In Progress | Unit + OWASP + Docker build in GitHub Actions; Playwright E2E & k6 load testing to be wired/stabilized | `GPWP-186` (OPS), `GPWP-190` (FE) |
 | 9 | **Docker & DockerHub** | Ready | Dockerfiles + `docker-compose.{local,qa,prod}.yml` + DockerHub push in CD | Done |
@@ -60,7 +60,14 @@
 
 ---
 
-## 3. Promotion Checklist to Close `GPWP-179`
+## 3. Infrastructure Recommendation: AWS Account Separation (QA vs. PROD)
+
+- **Current State (Sprint 4):** QA (`:8080`) and PROD (`:80`) share the same AWS account and fallback ALB DNS (`espacio-alb-1496199032.us-east-1.elb.amazonaws.com`), as documented in `docs/sprint4/environments-and-ports.md`.
+- **Target Recommendation:** Isolate **QA** and **PROD** into **separate AWS accounts** (each with its own IAM role/credentials, GitHub Environment secrets, S3 buckets, EC2 instances, and dedicated ALB) to prevent cross-environment blast radius, resource contention, and accidental production impact.
+
+---
+
+## 4. Promotion Checklist to Close `GPWP-179`
 
 - [ ] Merge approved `develop` PRs (resolve #85 SOLID gate, review/merge #86).
 - [ ] Verify Sprint 5 backend/frontend/ops tickets (`GPWP-181`..`GPWP-193`) on `develop`.
