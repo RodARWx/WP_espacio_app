@@ -33,7 +33,7 @@
 | :---: | :--- | :---: | :--- | :--- |
 | 1 | **Mono Repo** | Ready | Turborepo + `pnpm` workspace (`apps/*`, `packages/*`, `infra/*`) | Done |
 | 2 | **Backend (Spring Boot) & Frontend (ReactJS)** | Ready | `apps/backend` (Java 21 / Spring Boot 3) + `apps/shell` (React 19) | Done |
-| 3 | **Multiplatform (Web, Mobile, Desktop, RBAC)** | In Progress | Web (`apps/shell`) + Keycloak RBAC active; `apps/mobile` (Capacitor) & `apps/desktop` (Electron) wrappers need PROD build verification | `GPWP-189` (FE) |
+| 3 | **Multiplatform (Web, Mobile, Desktop, RBAC)** | In Progress | **Web** (`shell`/`public-qr`) has separate QA & PROD CD (`cd-qa-deploy.yml`, `cd-prod-deploy.yml`). **Desktop** (`apps/desktop`) & **Mobile** (`apps/mobile`) are currently configured **only for QA** (`ec.edu.uce.espacio.qa`); separate PROD configs & builds (`GPWP-189`) are pending | `GPWP-189` (FE) |
 | 4 | **Microfrontends** | In Progress | `apps/shell` + `apps/mf-catalog` (Module Federation); PR #85 open for unified MFE views (`GPWP-177`) | `GPWP-188` (FE) |
 | 5 | **Security (Cloudflare / Keycloak / CORS)** | In Progress | Keycloak OIDC PKCE + JWT + CORS active; Cloudflare HTTPS routing to be finalized in QA/PROD | `GPWP-184` (OPS) |
 | 6 | **AWS + PaaS (S3, EC2, ALB, etc.)** | In Progress | AWS S3 static frontends + EC2 Docker Compose + AWS ALB (`cd-qa-deploy.yml`, `cd-prod-deploy.yml`). **Recommendation:** isolate QA and PROD in separate AWS accounts | `GPWP-184`, `GPWP-185`, `GPWP-186` (OPS) |
