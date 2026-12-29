@@ -1,4 +1,4 @@
-package ec.edu.uce.espacio.qa;
+package ec.edu.uce.espacio;
 
 import com.getcapacitor.BridgeActivity;
 

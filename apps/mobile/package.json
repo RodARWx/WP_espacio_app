@@ -4,8 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:web:prod": "node scripts/prepare-web-prod.mjs",
+    "sync:prod": "cap sync android",
     "sync:qa": "cap sync android",
-    "build:apk": "cd android && ./gradlew assembleDebug"
+    "build:apk": "cd android && ./gradlew assembleDebug",
+    "build:apk:prod": "node scripts/prepare-web-prod.mjs && cap sync android && cd android && ./gradlew assembleDebug",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
