@@ -2,22 +2,25 @@
   "name": "@espacio/desktop",
   "version": "0.1.0",
   "private": true,
-  "description": "ESPACIO QA Desktop Application (Electron 33)",
+  "description": "ESPACIO PROD Desktop Application (Electron 33 NSIS)",
   "main": "electron/main.cjs",
   "author": "ESPACIO Team <brayannsa6@gmail.com>",
   "license": "MIT",
   "scripts": {
+    "build:web:prod": "node scripts/build-web-prod.mjs",
     "prepare:dist": "node scripts/copy-dist.mjs",
     "start": "electron .",
-    "build:exe": "node scripts/copy-dist.mjs && electron-builder --win dir --x64"
+    "build:exe": "node scripts/build-web-prod.mjs && node scripts/copy-dist.mjs && electron-builder --win nsis --x64",
+    "build:dir": "node scripts/copy-dist.mjs && electron-builder --win dir --x64",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "ec.edu.uce.espacio.qa",
-    "productName": "ESPACIO-QA",
+    "appId": "ec.edu.uce.espacio",
+    "productName": "ESPACIO",
     "directories": {
       "output": "release"
     },
@@ -29,8 +32,18 @@
     "win": {
       "signAndEditExecutable": false,
       "target": [
-        "dir"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
     }
   }
 }
