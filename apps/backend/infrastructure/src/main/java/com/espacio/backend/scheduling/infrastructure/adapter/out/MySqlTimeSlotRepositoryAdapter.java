@@ -47,7 +47,9 @@ public class MySqlTimeSlotRepositoryAdapter implements TimeSlotRepositoryPort {
     }
 
     private TimeSlotJpaEntity toEntity(TimeSlot timeSlot) {
-        TimeSlotJpaEntity entity = new TimeSlotJpaEntity();
+
+        TimeSlotJpaEntity entity = jpaRepository.findById(timeSlot.timeSlotId().toString())
+            .orElseGet(TimeSlotJpaEntity::new);
         entity.setTimeSlotId(timeSlot.timeSlotId().toString());
         entity.setSpaceId(timeSlot.propertyId().toString());
         entity.setSlotDate(timeSlot.date());

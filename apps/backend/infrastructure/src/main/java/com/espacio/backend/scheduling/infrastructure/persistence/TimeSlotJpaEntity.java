@@ -38,7 +38,7 @@ public class TimeSlotJpaEntity {
             columnDefinition = "ENUM('AVAILABLE','LOCKED','BOOKED','CANCELLED')")
     private String status;
 
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
