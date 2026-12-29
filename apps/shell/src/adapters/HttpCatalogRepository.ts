@@ -5,6 +5,7 @@ import type {
   PropertyStatus,
 } from "../models/property";
 import type { CatalogRepository } from "../ports/CatalogRepository";
+import { useShellStore } from "../stores/useShellStore";
 import { GatewayClient } from "./GatewayClient";
 
 export interface BackendPropertyAuditDto {
@@ -17,8 +18,9 @@ export interface BackendPropertyAuditDto {
 }
 
 export interface BackendPropertyDto {
+  code?: string;
   propertyId: string;
-  landlordId: string;
+  landlordId?: string;
   title: string;
   zone?: string;
   propertyKind?: string;
@@ -28,13 +30,13 @@ export interface BackendPropertyDto {
 }
 
 /**
- * Maps a backend PropertyCrudController.PropertyResponse record
+ * Maps a backend PropertyResponse or PublicPropertyResponse record
  * into the frontend {@link PropertyListingItem} view model shape.
  */
 export function mapBackendProperty(raw: BackendPropertyDto): PropertyListingItem {
   return {
     propertyId: raw.propertyId,
-    ownerId: raw.landlordId,
+    ownerId: raw.landlordId ?? "verified-landlord",
     title: raw.title,
     zone: raw.zone,
     propertyKind: raw.propertyKind,
@@ -46,8 +48,8 @@ export function mapBackendProperty(raw: BackendPropertyDto): PropertyListingItem
 }
 
 /**
- * Live Spring Cloud Gateway adapter for /api/v1/properties.
- * Never falls back to mock data.
+ * Live Spring Cloud Gateway adapter for catalog properties.
+ * Uses the public endpoint when browsing as guest and the authenticated endpoint once signed in.
  */
 export class HttpCatalogRepository implements CatalogRepository {
   private readonly gatewayClient: GatewayClient;
@@ -68,8 +70,10 @@ export class HttpCatalogRepository implements CatalogRepository {
       params.set("maxRent", String(filters.maxRent));
     }
 
+    const isAuthenticated = Boolean(useShellStore.getState().authSession.accessToken?.trim());
+    const basePath = isAuthenticated ? "/api/v1/properties" : "/api/v1/public/properties";
     const queryString = params.toString();
-    const path = queryString ? `/api/v1/properties?${queryString}` : "/api/v1/properties";
+    const path = queryString ? `${basePath}?${queryString}` : basePath;
     const rawItems = await this.gatewayClient.request<BackendPropertyDto[]>(path);
     const zoneQuery = filters.zone?.trim().toLowerCase();
 

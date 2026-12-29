@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CatalogRepository } from "../src/ports/CatalogRepository";
 import type { VisitSchedulingRepository } from "../src/ports/VisitSchedulingRepository";
-import type { WorkspaceRepository } from "../src/ports/WorkspaceRepository";
 import { useShellStore } from "../src/stores/useShellStore";
 
 const mockRemoteState = {
@@ -18,7 +17,7 @@ vi.mock("mf_catalog/CatalogRoutes", () => ({
     }
     return (
       <section data-testid="mf-catalog-remote">
-        <h2>Catalog &amp; Space-Fit Remote (mf_catalog)</h2>
+        <h2>Available Commercial Spaces</h2>
       </section>
     );
   },
@@ -50,16 +49,7 @@ function createRepos() {
     scheduleVisit: vi.fn(),
   };
 
-  const workspaceRepository: WorkspaceRepository = {
-    getSummary: vi.fn().mockResolvedValue({
-      environment: "qa",
-      activeListings: 2,
-      verifiedSpaces: 2,
-      gatewayHealthy: true,
-    }),
-  };
-
-  return { catalogRepository, visitSchedulingRepository, workspaceRepository };
+  return { catalogRepository, visitSchedulingRepository };
 }
 
 function renderAppAt(route: string) {
@@ -76,7 +66,6 @@ function renderAppAt(route: string) {
           <App
             catalogRepository={repos.catalogRepository}
             visitSchedulingRepository={repos.visitSchedulingRepository}
-            workspaceRepository={repos.workspaceRepository}
           />
         </MemoryRouter>
       </QueryClientProvider>
@@ -84,7 +73,7 @@ function renderAppAt(route: string) {
   };
 }
 
-describe("Shell clean routing (GPWP-156)", () => {
+describe("Shell clean routing (GPWP-156 / GPWP-188)", () => {
   afterEach(() => {
     mockRemoteState.shouldThrow = false;
     cleanup();
@@ -94,50 +83,45 @@ describe("Shell clean routing (GPWP-156)", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders only the catalog route on /catalog without stacked visit or workspace views", async () => {
+  it("renders a clean catalog entry without prototype tabs, technical subtitles, or auth error banners", async () => {
     renderAppAt("/catalog");
 
     await waitFor(() => {
       expect(screen.getByTestId("mf-catalog-remote")).toBeTruthy();
     });
 
+    expect(screen.getByRole("link", { name: "Catalog" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Schedule Visit" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Space-Fit" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Workspace" })).toBeNull();
+    expect(screen.queryByText(/Vite Module Federation Host/i)).toBeNull();
+    expect(screen.queryByTestId("auth-session-error")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Schedule Visit" })).toBeNull();
-    expect(screen.queryByText("Schedule Verified Visit (INV-03)")).toBeNull();
     expect(screen.queryByText("Space-Fit Evaluator (INV-02)")).toBeNull();
     expect(screen.queryByTestId("workspace-overview")).toBeNull();
   });
 
-  it("renders only VisitSchedulingView on /visits without legacy duplicate forms or stacked catalog", async () => {
-    renderAppAt("/visits");
+  it("renders only VisitSchedulingView on /visits and preselects property from ?propertyCode", async () => {
+    renderAppAt("/visits?propertyCode=ESP-11111111");
 
     expect(screen.getByRole("heading", { name: "Schedule Visit" })).toBeTruthy();
     expect(screen.queryByText("Schedule Verified Visit (INV-03)")).toBeNull();
     expect(screen.queryByText("Space-Fit Evaluator (INV-02)")).toBeNull();
     expect(screen.queryByTestId("property-catalog-view")).toBeNull();
-    expect(screen.queryByTestId("workspace-overview")).toBeNull();
 
     await waitFor(() => {
-      expect(screen.getByText(/Local Comercial La Carolina 120m2/)).toBeTruthy();
+      const select = screen.getByLabelText("Property") as HTMLSelectElement;
+      expect(select.value).toBe("11111111-1111-4111-8111-111111111111");
     });
   });
 
-  it("renders only Space-Fit Evaluator on /space-fit without legacy visit booking", () => {
+  it("redirects legacy prototype routes back to clean /catalog entry", async () => {
     renderAppAt("/space-fit");
 
-    expect(screen.getByText("Space-Fit Evaluator (INV-02)")).toBeTruthy();
-    expect(screen.queryByText("Schedule Verified Visit (INV-03)")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Schedule Visit" })).toBeNull();
-    expect(screen.queryByTestId("workspace-overview")).toBeNull();
-  });
-
-  it("renders WorkspaceOverviewView only on /workspace", async () => {
-    renderAppAt("/workspace");
-
     await waitFor(() => {
-      expect(screen.getByTestId("workspace-overview")).toBeTruthy();
+      expect(screen.getByTestId("mf-catalog-remote")).toBeTruthy();
     });
-
-    expect(screen.queryByRole("heading", { name: "Schedule Visit" })).toBeNull();
     expect(screen.queryByText("Space-Fit Evaluator (INV-02)")).toBeNull();
+    expect(screen.queryByTestId("workspace-overview")).toBeNull();
   });
 });

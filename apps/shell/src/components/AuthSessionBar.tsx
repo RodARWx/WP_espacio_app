@@ -151,10 +151,6 @@ export function AuthSessionBar({ onNavigate, fetchFn }: AuthSessionBarProps = {}
         }}
       >
         <div style={{ fontSize: "0.85rem", color: ESPACIO_THEME_TOKENS.text }}>
-          <strong>Gateway:</strong>{" "}
-          <code>{config.gatewayBaseUrl || "same-origin (/api/v1)"}</code> &bull;{" "}
-          <strong>Keycloak:</strong>{" "}
-          <code>{config.keycloakRealm}</code> &bull;{" "}
           <strong>Session:</strong>{" "}
           {authSession.isAuthenticated
             ? `${authSession.displayName ?? "User"} (${authSession.role ?? "OIDC"})`

@@ -79,6 +79,45 @@ describe("Module Federation shell <-> mf_catalog integration (GPWP-159)", () => 
     expect(onSelect).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111");
   });
 
+  it("loads public catalog endpoint without Authorization when accessToken is null", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify([
+          {
+            code: "ESP-11111111",
+            propertyId: "11111111-1111-4111-8111-111111111111",
+            title: "Local Comercial La Carolina 120m2",
+            zone: "La Carolina, Quito",
+            propertyKind: "COMMERCIAL_RETAIL",
+            monthlyRentCents: 145000,
+            status: "AVAILABLE",
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(
+      <MemoryRouter>
+        <CatalogRoutes
+          apiBaseUrl="https://api.espacio.app"
+          accessToken={null}
+          fetchImpl={fetchMock}
+        />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Local Comercial La Carolina 120m2")).toBeTruthy();
+    });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.espacio.app/api/v1/public/properties");
+    const headers = init?.headers as Record<string, string>;
+    expect(headers.Authorization).toBeUndefined();
+    expect(screen.queryByTestId("mf-catalog-auth-alert")).toBeNull();
+  });
+
   it("displays explicit Keycloak sign-in alert when remote receives HTTP 401", async () => {
     const fetchMock = vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify({ detail: "Unauthorized" }), {

@@ -35,6 +35,39 @@ describe("Live API Gateway Integration (GPWP-110 / GPWP-157)", () => {
     expect(prod.gatewayBaseUrl).toBe("https://api.espacio.app");
   });
 
+  it("uses public catalog endpoint without Authorization when browsing as guest", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          {
+            code: "ESP-11111111",
+            propertyId: "11111111-1111-4111-8111-111111111111",
+            title: "Local Comercial La Carolina 120m2",
+            zone: "La Carolina, Quito",
+            propertyKind: "COMMERCIAL_RETAIL",
+            monthlyRentCents: 145000,
+            status: "AVAILABLE",
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const client = new GatewayClient("https://api.espacio.app", mockFetch);
+    const repo = new HttpCatalogRepository(client);
+    const page = await repo.listProperties();
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const headers = init.headers as Headers;
+
+    expect(url).toBe("https://api.espacio.app/api/v1/public/properties");
+    expect(headers.get("Authorization")).toBeNull();
+    expect(page.totalElements).toBe(1);
+    expect(page.items[0].ownerId).toBe("verified-landlord");
+    expect(useShellStore.getState().authSession.lastAuthError).toBeNull();
+  });
+
   it("attaches Bearer JWT from Zustand, X-Correlation-ID, and CORS mode to Gateway requests", async () => {
     useShellStore.getState().setAuthSession({
       isAuthenticated: true,

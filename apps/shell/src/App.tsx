@@ -1,7 +1,6 @@
-import React, { Suspense, lazy, useMemo } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Suspense, lazy, useMemo } from "react";
+import { NavLink, Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
-import { HttpWorkspaceRepository } from "./adapters/HttpWorkspaceRepository";
 import { AuthSessionBar } from "./components/AuthSessionBar";
 import { NetworkSyncBanner } from "./components/NetworkSyncBanner";
 import { RemoteErrorBoundary } from "./components/RemoteErrorBoundary";
@@ -11,22 +10,21 @@ import { resolveGatewayConfig } from "./config/gatewayConfig";
 import { usePropertyCatalog } from "./hooks/usePropertyCatalog";
 import type { CatalogRepository } from "./ports/CatalogRepository";
 import type { VisitSchedulingRepository } from "./ports/VisitSchedulingRepository";
-import type { WorkspaceRepository } from "./ports/WorkspaceRepository";
 import { useAuthSession } from "./stores/useShellStore";
-import { Phase2FormsView } from "./views/Phase2FormsView";
 import { PropertyCatalogView } from "./views/PropertyCatalogView";
 import { VisitSchedulingView } from "./views/VisitSchedulingView";
-import { WorkspaceOverviewView } from "./views/WorkspaceOverviewView";
 
 const CatalogRoutes = lazy(() => import("mf_catalog/CatalogRoutes"));
-const defaultWorkspaceRepository = new HttpWorkspaceRepository();
 const defaultCatalogRepository = new HttpCatalogRepository();
 const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
 
 export interface AppProps {
-  workspaceRepository?: WorkspaceRepository;
   catalogRepository?: CatalogRepository;
   visitSchedulingRepository?: VisitSchedulingRepository;
+}
+
+function toDerivedPublicCode(propertyId: string): string {
+  return `ESP-${propertyId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
 const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
@@ -47,12 +45,12 @@ const navLinkStyle = ({ isActive }: { isActive: boolean }) => ({
  * @returns The ESPACIO shell application.
  */
 export function App({
-  workspaceRepository = defaultWorkspaceRepository,
   catalogRepository = defaultCatalogRepository,
   visitSchedulingRepository = defaultVisitSchedulingRepository,
 }: AppProps = {}) {
   const catalog = usePropertyCatalog(catalogRepository);
   const authSession = useAuthSession();
+  const [searchParams] = useSearchParams();
   const gatewayConfig = useMemo(() => resolveGatewayConfig(), []);
 
   const livePropertyOptions = catalog.items.map((item) => ({
@@ -62,6 +60,18 @@ export function App({
       : item.propertyId,
   }));
   const propertyOptions = livePropertyOptions.length > 0 ? livePropertyOptions : undefined;
+
+  const requestedPropertyId = searchParams.get("propertyId")?.trim() || null;
+  const requestedPropertyCode = searchParams.get("propertyCode")?.trim() || null;
+  const matchedByCode = requestedPropertyCode
+    ? catalog.items.find(
+        (item) =>
+          item.propertyId.toLowerCase() === requestedPropertyCode.toLowerCase() ||
+          toDerivedPublicCode(item.propertyId) === requestedPropertyCode.toUpperCase()
+      )?.propertyId ?? null
+    : null;
+  const preselectedPropertyId =
+    requestedPropertyId ?? matchedByCode ?? catalog.selectedPropertyId;
 
   return (
     <div
@@ -89,10 +99,10 @@ export function App({
       >
         <div>
           <h1 style={{ margin: 0, fontSize: "1.5rem", color: ESPACIO_THEME_TOKENS.primary }}>
-            ESPACIO Shell
+            ESPACIO
           </h1>
           <small style={{ color: ESPACIO_THEME_TOKENS.muted }}>
-            React {React.version} &bull; Vite Module Federation Host
+            Verified Commercial Spaces &amp; Visit Scheduling
           </small>
         </div>
         <nav aria-label="Main navigation" style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -101,12 +111,6 @@ export function App({
           </NavLink>
           <NavLink to="/visits" style={navLinkStyle}>
             Schedule Visit
-          </NavLink>
-          <NavLink to="/space-fit" style={navLinkStyle}>
-            Space-Fit
-          </NavLink>
-          <NavLink to="/workspace" style={navLinkStyle}>
-            Workspace
           </NavLink>
         </nav>
       </header>
@@ -123,16 +127,9 @@ export function App({
               <VisitSchedulingView
                 repository={visitSchedulingRepository}
                 properties={propertyOptions}
+                selectedPropertyId={preselectedPropertyId}
               />
             }
-          />
-          <Route
-            path="/space-fit"
-            element={<Phase2FormsView showLegacyVisitBooking={false} />}
-          />
-          <Route
-            path="/workspace"
-            element={<WorkspaceOverviewView repository={workspaceRepository} />}
           />
           <Route
             path="/catalog/*"
@@ -141,7 +138,7 @@ export function App({
                 remoteName="mf_catalog"
                 fallback={<PropertyCatalogView repository={catalogRepository} />}
               >
-                <Suspense fallback={<p>Loading Catalog remote...</p>}>
+                <Suspense fallback={<p>Loading Catalog...</p>}>
                   <CatalogRoutes
                     apiBaseUrl={gatewayConfig.gatewayBaseUrl}
                     accessToken={authSession.accessToken}

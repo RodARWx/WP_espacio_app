@@ -33,7 +33,7 @@ public class GatewaySecurityConfig {
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .pathMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/v1/public/listings/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/v1/public/**").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/v1/webhooks/stripe").permitAll()
                         .anyExchange().authenticated()
                 )
