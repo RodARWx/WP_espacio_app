@@ -138,7 +138,7 @@ describe("Module Federation shell <-> mf_catalog integration (GPWP-159)", () => 
 
     await waitFor(() => {
       const alert = screen.getByTestId("mf-catalog-auth-alert");
-      expect(alert.textContent).toContain("Authentication required");
+      expect(alert.textContent).toContain("Sign in to load your authenticated catalog view");
     });
   });
 

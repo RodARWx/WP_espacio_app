@@ -88,7 +88,7 @@ describe("Keycloak OIDC PKCE & AuthSessionBar (GPWP-158)", () => {
     expect(screen.queryByRole("button", { name: /Paste JWT/i })).toBeNull();
     expect(screen.queryByLabelText("Keycloak Bearer JWT")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Sign In with Keycloak" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 
     await waitFor(() => {
       expect(onNavigate).toHaveBeenCalledTimes(1);
