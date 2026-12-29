@@ -13,7 +13,7 @@
 | **Frontend `shell` (EC2)** | N/A | Contenedor `espacio-qa-shell` (`80:8080`) | Contenedor `espacio-prod-shell` (`80:8080`) | Healthcheck local en EC2: `http://127.0.0.1:80/healthz`. |
 | **Frontend `public-qr` (S3)** | Astro dev server (local) | Bucket `QA_S3_PUBLIC_QR_BUCKET` (sync en `cd-qa-deploy.yml`) | Bucket `PROD_S3_PUBLIC_QR_BUCKET` (sync en `cd-prod-deploy.yml`) | Despliegue estático en S3. |
 | **Frontend `public-qr` (EC2)** | N/A | Contenedor `espacio-qa-public-qr` (`8083:8080`) | Contenedor `espacio-prod-public-qr` (`8083:8080`) | Expuesto en puerto `8083` del host EC2. |
-| **AWS ALB** | Perfil `lb` opcional: `nginx-lb` (`8090:80`) → `gateway-replica-1` (`8081:80`), `gateway-replica-2` (`8082:80`) | Fallback `VITE_API_GATEWAY_URL`: `http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com:8080` | Fallback `VITE_API_GATEWAY_URL`: `http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com` (`:80`) | Target Group `espacio-qa-tg` apunta a `HTTP:8080` (`/actuator/health`). |
+| **AWS ALB** | Perfil `lb` opcional: `nginx-lb` (`8090:80`) → `gateway-replica-1` (`8081:80`), `gateway-replica-2` (`8082:80`) | Fallback `VITE_API_GATEWAY_URL`: `http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080` (`:80` y `:8080`) | Fallback `VITE_API_GATEWAY_URL`: `http://espacio-alb-595386178.us-east-1.elb.amazonaws.com` (`:80`) | Target Group `espacio-qa-tg` apunta a `HTTP:8080` (`/actuator/health`). |
 | **Cloudflare Edge** | N/A | Planificado `qa.espacio.app` (Sprint 5 TLS Strict / WAF) | Planificado `espacio.app`, `api.espacio.app` (Sprint 5 TLS Strict / WAF) | En Sprint 4 el tráfico API va por `http://` directo al ALB (`infra/cloudflare/README.md`). |
 | **`api-gateway`** | No incluido en `docker-compose.local.yml` | No desplegado (ALB enruta directo a `backend:8080`) | No desplegado (ALB enruta directo a `backend:8080`) | Reservado para futura separación de microservicios (`GPWP-171`). |
 | **Backend (`Spring Boot`)** | Puerto `8080` (perfil `local`, ejecutado fuera del compose) | Contenedor `espacio-qa-backend` (`8080:8080`, perfil `qa`) | Contenedor `espacio-prod-backend` (`8080:8080`, perfil `prod`) | Healthcheck en `http://127.0.0.1:8080/actuator/health`. Recibe `KEYCLOAK_JWKS_URI` vía `.env`. |
@@ -45,7 +45,8 @@ Developer Browser / Postman
 Usuario
   ├── Frontends estáticos -> S3 (QA_S3_* / PROD_S3_*)
   │     └── API calls (VITE_API_GATEWAY_URL)
-  │           └── http://espacio-alb-1496199032.us-east-1.elb.amazonaws.com[:8080 | :80]
+  │           ├── QA:   http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com[:8080 | :80]
+  │           └── PROD: http://espacio-alb-595386178.us-east-1.elb.amazonaws.com[:80]
   │                 └── EC2 Backend (:8080)
   │                       ├── mysql:3306   (red interna Docker)
   │                       ├── mongodb:27017 (red interna Docker)
@@ -60,7 +61,7 @@ Usuario
 | ID | Discrepancia | Ticket de Resolución |
 |---|---|---|
 | **D-01** | `qa-alb-topology.md` referencia `api-gateway`, pero `docker-compose.{qa,prod}.yml` exponen `backend:8080` directo y `shell:80`. | `GPWP-171` (`S4-OPS-02`) — **Resuelto** |
-| **D-02** | `cd-qa-deploy.yml` (`:8080`) y `cd-prod-deploy.yml` (`:80`) usan como fallback el **mismo DNS de ALB** (`espacio-alb-1496199032.us-east-1.elb.amazonaws.com`). | `GPWP-171` (`S4-OPS-02`) — **Documentado** (usar `QA_API_GATEWAY_URL`/`PROD_API_GATEWAY_URL` cuando se separen ALBs) |
+| **D-02** | `cd-qa-deploy.yml` (`:8080`) y `cd-prod-deploy.yml` (`:80`) ahora apuntan a **ALBs separados**: QA (`espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080`) y PROD (`espacio-alb-595386178.us-east-1.elb.amazonaws.com`). | `GPWP-171` (`S4-OPS-02`) — **Resuelto** (ALBs separados y `QA_API_GATEWAY_URL` actualizado) |
 | **D-03** | `keycloak` existe en `local` y `docker-compose.keycloak-qa.yml`, pero no está incluido ni en `docker-compose.qa.yml` ni en `docker-compose.prod.yml`. | `GPWP-171` (`S4-OPS-02`) — **Resuelto** (`KEYCLOAK_JWKS_URI` inyectado en `backend`) |
 | **D-04** | `qdrant` y `SENTRY_DSN` figuran en `docker-compose.{qa,prod}.yml` aunque el backend no los consume activamente. | `GPWP-172` (`S4-OPS-03`) — **Resuelto** (retirados de QA/PROD) |
 | **D-05** | `infra/cloudflare/README.md` y `qa-alb-topology.md` asumen TLS Strict (`qa.espacio.app` / `espacio.app`), mientras los workflows operan sobre `http://` directo al ALB. | `GPWP-173` (`S4-OPS-04`) — **Resuelto** (flujo Sprint 4 HTTP vs Sprint 5 TLS aclarado) |

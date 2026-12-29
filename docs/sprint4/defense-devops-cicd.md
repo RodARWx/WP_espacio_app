@@ -49,9 +49,9 @@ Triggered on `push` to `qa` (or `main`):
 User
   ├── Static Frontends -> AWS S3 (shell + public-qr)
   │     └── API calls (HTTP via VITE_API_GATEWAY_URL)
-  │           └── AWS ALB (espacio-alb-1496199032.us-east-1.elb.amazonaws.com)
-  │                 ├── QA:   HTTP :8080  ──► Target Group (HTTP:8080, /actuator/health)
-  │                 └── PROD: HTTP :80    ──► EC2 Backend (:8080)
+  │           └── AWS ALB
+  │                 ├── QA:   espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com (:80 / :8080)  ──► Target Group (HTTP:8080, /actuator/health)
+  │                 └── PROD: espacio-alb-595386178.us-east-1.elb.amazonaws.com (:80)              ──► EC2 Backend (:8080)
   └── EC2 (docker-compose.{qa|prod}.yml)
         ├── espacio-{env}-backend    (:8080 host)
         ├── espacio-{env}-shell      (:80 host -> :8080 container)
