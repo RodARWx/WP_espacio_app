@@ -22,6 +22,14 @@ public class PublicPropertyController {
         this.getPublicPropertyUseCase = getPublicPropertyUseCase;
     }
 
+    @GetMapping
+    public ResponseEntity<List<PublicPropertyResponse>> listPublicProperties() {
+        List<PublicPropertyResponse> items = getPublicPropertyUseCase.listPublicProperties().stream()
+                .map(PublicPropertyResponse::from)
+                .toList();
+        return ResponseEntity.ok(items);
+    }
+
     @GetMapping("/{code}")
     public ResponseEntity<PublicPropertyResponse> getByPublicCode(@PathVariable String code) {
         Property property = getPublicPropertyUseCase.getPublicProperty(code);

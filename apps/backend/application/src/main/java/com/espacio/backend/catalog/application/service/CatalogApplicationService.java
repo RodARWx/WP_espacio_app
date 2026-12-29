@@ -116,6 +116,13 @@ public final class CatalogApplicationService implements
     }
 
     @Override
+    public List<Property> listPublicProperties() {
+        return propertyRepositoryPort.findAllActive().stream()
+                .filter(p -> !p.isDeleted() && p.status() == PropertyStatus.AVAILABLE)
+                .toList();
+    }
+
+    @Override
     public Property getPublicProperty(String publicCode) {
         if (publicCode == null || publicCode.isBlank()) {
             throw new DomainInvariantException("PROPERTY_NOT_FOUND", "Property not found: " + publicCode);

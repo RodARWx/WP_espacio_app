@@ -150,4 +150,43 @@ class PublicPropertyQrIntegrationTest {
                 .andExpect(jsonPath("$.propertyId", is(propertyId.toString())))
                 .andExpect(jsonPath("$.code", notNullValue()));
     }
+
+    @Test
+    void listPublicProperties_returns200WithoutJwt_onlyAvailableAndWithoutAudit() throws Exception {
+        UUID availableId = UUID.randomUUID();
+        propertyRepositoryPort.save(new Property(
+                availableId,
+                "landlord-secret",
+                "Public Catalog Loft",
+                "La Carolina, Quito",
+                "COMMERCIAL_RETAIL",
+                145000L,
+                List.of(new RoomDimension("Main", 6.0, 5.0, 3.0)),
+                new AccessSpecification(1.2, 2.2, 0, true),
+                PropertyStatus.AVAILABLE,
+                AuditMetadata.create("landlord-secret")
+        ));
+
+        UUID draftId = UUID.randomUUID();
+        propertyRepositoryPort.save(new Property(
+                draftId,
+                "landlord-secret",
+                "Hidden Draft Loft",
+                "Quito Sur",
+                "COMMERCIAL_RETAIL",
+                110000L,
+                List.of(new RoomDimension("Main", 5.0, 4.0, 3.0)),
+                new AccessSpecification(1.0, 2.1, 0, true),
+                PropertyStatus.DRAFT,
+                AuditMetadata.create("landlord-secret")
+        ));
+
+        mockMvc.perform(get("/api/v1/public/properties"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.propertyId=='" + availableId + "')].title",
+                        org.hamcrest.Matchers.hasItem("Public Catalog Loft")))
+                .andExpect(jsonPath("$[?(@.propertyId=='" + draftId + "')]").isEmpty())
+                .andExpect(jsonPath("$[0].landlordId").doesNotExist())
+                .andExpect(jsonPath("$[0].audit").doesNotExist());
+    }
 }
