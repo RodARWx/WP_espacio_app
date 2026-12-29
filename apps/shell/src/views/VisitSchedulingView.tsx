@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Badge, Button, Card, Input, Select, Toast } from "@espacio/ui";
@@ -33,6 +33,8 @@ export interface VisitSchedulingViewProps {
    * Defaults to a small local list for demo/testing.
    */
   properties?: PropertyOption[];
+  /** Optional pre-selected property ID passed from catalog or QR navigation. */
+  selectedPropertyId?: string | null;
 }
 
 const defaultVisitSchedulingRepository = new HttpVisitSchedulingRepository();
@@ -77,6 +79,7 @@ function getTomorrowDate(): string {
 export function VisitSchedulingView({
   repository = defaultVisitSchedulingRepository,
   properties = DEFAULT_PROPERTIES,
+  selectedPropertyId = null,
 }: VisitSchedulingViewProps) {
   const vm = useVisitSchedulingViewModel(repository);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
@@ -84,7 +87,7 @@ export function VisitSchedulingView({
   const form = useForm<VisitSchedulingInput>({
     resolver: zodResolver(visitSchedulingSchema),
     defaultValues: {
-      propertyId: "",
+      propertyId: selectedPropertyId ?? "",
       visitDate: getTomorrowDate(),
       timeSlot: "09:00-10:00",
       visitorName: "",
@@ -94,6 +97,12 @@ export function VisitSchedulingView({
     },
     mode: "onBlur",
   });
+
+  useEffect(() => {
+    if (selectedPropertyId && !form.getValues("propertyId")) {
+      form.setValue("propertyId", selectedPropertyId, { shouldValidate: true });
+    }
+  }, [form, selectedPropertyId]);
 
   /**
    * Handles valid form submission.

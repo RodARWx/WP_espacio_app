@@ -136,13 +136,15 @@ export function CatalogRoutes({
     setErrorMessage(null);
 
     try {
+      const hasToken = Boolean(resolvedToken && resolvedToken.trim());
+      const resourcePath = hasToken ? "/api/v1/properties" : "/api/v1/public/properties";
       const endpoint = resolvedBaseUrl
-        ? `${resolvedBaseUrl}/api/v1/properties`
-        : "/api/v1/properties";
+        ? `${resolvedBaseUrl}${resourcePath}`
+        : resourcePath;
       const headers: Record<string, string> = {
         Accept: "application/json",
       };
-      if (resolvedToken && resolvedToken.trim()) {
+      if (hasToken && resolvedToken) {
         headers.Authorization = `Bearer ${resolvedToken.trim()}`;
       }
 
@@ -222,11 +224,10 @@ export function CatalogRoutes({
       >
         <div>
           <h2 style={{ margin: 0, color: "var(--espacio-primary, #17324d)" }}>
-            Catalog &amp; Space-Fit Remote (mf_catalog)
+            Available Commercial Spaces
           </h2>
           <small style={{ color: "var(--espacio-muted, #475569)" }}>
-            Mounted via Vite Module Federation on React {React.version} singleton &bull;{" "}
-            {filteredItems.length} properties
+            {filteredItems.length} verified {filteredItems.length === 1 ? "property" : "properties"} available
           </small>
         </div>
 

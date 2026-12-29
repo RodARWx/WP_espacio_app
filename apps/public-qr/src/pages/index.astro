@@ -1,16 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const apiBaseUrl = import.meta.env.PUBLIC_API_GATEWAY_URL ?? "";
 ---
 
 <BaseLayout title="ESPACIO — Public Street QR Directory">
   <section
+    id="qr-directory"
+    data-api-base-url={apiBaseUrl}
     style="background: var(--espacio-surface); border: 1px solid var(--espacio-border); border-radius: 0.75rem; padding: 2rem;"
   >
     <h1 style="margin-top: 0; color: var(--espacio-primary);">
       ESPACIO Public Street-QR Portal
     </h1>
     <p style="color: var(--espacio-muted);">
-      Scan a verified ESPACIO property plaque, enter a property/QR code below, or open a sample sheet:
+      Scan a verified ESPACIO property plaque, enter a property/QR code below, or open a verified listing:
     </p>
 
     <form
@@ -21,7 +25,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         id="qr-code-input"
         type="text"
         aria-label="Property QR code"
-        placeholder="e.g. ESP-2026-01 or property UUID"
+        placeholder="e.g. ESP-11111111 or property UUID"
         required
         style="flex: 1 1 16rem; padding: 0.55rem 0.75rem; border: 1px solid var(--espacio-border); border-radius: 0.45rem;"
       />
@@ -33,12 +37,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </button>
     </form>
 
-    <ul>
+    <ul id="qr-directory-list">
       <li>
-        <a href="/p/ESP-2026-01">ESP-2026-01 — North Logistics Studio &amp; Showroom</a>
+        <a href="/p/ESP-11111111">ESP-11111111 — Local Comercial La Carolina 120m2</a>
       </li>
       <li>
-        <a href="/p/ESP-UIO-102">ESP-UIO-102 — La Carolina Compact Tech Office</a>
+        <a href="/p/ESP-22222222">ESP-22222222 — Estudio Creativo Cumbaya 85m2</a>
       </li>
     </ul>
   </section>
@@ -63,5 +67,51 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         }
       });
     }
+
+    async function hydrateLiveDirectory() {
+      const root = document.getElementById("qr-directory");
+      const list = document.getElementById("qr-directory-list");
+      if (!root || !list) {
+        return;
+      }
+      const baseUrl = (root.dataset.apiBaseUrl ?? "").trim().replace(/\/+$/, "");
+      const endpoint = baseUrl ? `${baseUrl}/api/v1/public/properties` : "/api/v1/public/properties";
+      try {
+        const res = await fetch(endpoint, { headers: { Accept: "application/json" } });
+        if (!res.ok) {
+          return;
+        }
+        const items = (await res.json()) as Array<{
+          code?: string;
+          propertyId?: string;
+          title?: string;
+          zone?: string;
+        }>;
+        if (!Array.isArray(items) || items.length === 0) {
+          return;
+        }
+        const nodes = items
+          .map((item) => {
+            const code = (item.code ?? item.propertyId ?? "").trim();
+            if (!code) {
+              return null;
+            }
+            const li = document.createElement("li");
+            const a = document.createElement("a");
+            a.href = `/p/${encodeURIComponent(code)}`;
+            a.textContent = `${code} — ${item.title ?? "Verified Space"}${item.zone ? ` (${item.zone})` : ""}`;
+            li.append(a);
+            return li;
+          })
+          .filter((n): n is HTMLLIElement => n !== null);
+        if (nodes.length > 0) {
+          list.replaceChildren(...nodes);
+        }
+      } catch {
+        // Keep seeded fallback directory links when backend is unreachable.
+      }
+    }
+
+    void hydrateLiveDirectory();
   </script>
 </BaseLayout>
