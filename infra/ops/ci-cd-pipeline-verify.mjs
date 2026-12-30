@@ -19,6 +19,69 @@ function requireTokens(text, tokens) {
   return tokens.filter((token) => !text.includes(token));
 }
 
+export const ALLOWED_REUSABLE_CI_SECRETS = ["TURBO_TEAM", "TURBO_TOKEN"];
+export const K6_VERSION = "v2.4.0";
+export const K6_SHA256 =
+  "5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87";
+
+export function extractWorkflowCallSecrets(yamlText) {
+  const lines = String(yamlText).split(/\r?\n/);
+  const secretNames = [];
+  let inWorkflowCall = false;
+  let inSecrets = false;
+  for (const line of lines) {
+    if (/^  workflow_call:\s*$/.test(line)) {
+      inWorkflowCall = true;
+      inSecrets = false;
+      continue;
+    }
+    if (inWorkflowCall && /^  \S/.test(line)) {
+      break;
+    }
+    if (!inWorkflowCall) continue;
+    if (/^    secrets:\s*$/.test(line)) {
+      inSecrets = true;
+      continue;
+    }
+    if (inSecrets) {
+      if (/^    \S/.test(line)) {
+        inSecrets = false;
+        continue;
+      }
+      const match = line.match(/^      ([A-Za-z0-9_]+):\s*$/);
+      if (match) secretNames.push(match[1]);
+    }
+  }
+  return secretNames;
+}
+
+function hasExplicitCiReleaseSecrets(text) {
+  return /ci-release-gate:[\s\S]*?uses: \.\/\.github\/workflows\/ci-base-pipeline\.yml\s*\n\s*secrets:\s*\n\s*TURBO_TOKEN: \$\{\{\s*secrets\.TURBO_TOKEN\s*\}\}\s*\n\s*TURBO_TEAM: \$\{\{\s*secrets\.TURBO_TEAM\s*\}\}/.test(
+    text
+  );
+}
+
+function missingImageTagChecks(text, environmentName, imageTagVar) {
+  const imageVar = `${environmentName.toUpperCase()}_IMAGES`;
+  const normalized = String(text).replace(/\\\$/g, "$");
+  const missing = [];
+  if (!normalized.includes(`${imageVar}=`)) {
+    missing.push(`${imageVar} assignment`);
+  }
+  if (!normalized.includes("for service in backend shell public-qr; do")) {
+    missing.push("loop over backend, shell and public-qr");
+  }
+  const anchoredPattern = new RegExp(
+    `grep -Eq "\\/espacioapp-${environmentName}-\\$\\{service\\}:\\$\\{${imageTagVar}\\}\\$"`
+  );
+  if (!anchoredPattern.test(normalized)) {
+    missing.push(
+      `anchored per-service tag check for /espacioapp-${environmentName}-\${service}:\${${imageTagVar}}$`
+    );
+  }
+  return missing;
+}
+
 /**
  * Verifies CI/CD contract content for Unit, Functional, E2E, k6, and PROD promotion.
  * @param {Record<string, string>} contents
@@ -72,6 +135,47 @@ export function verifyPipelineContents(contents) {
       "needs: functional-tests",
     ])
   );
+
+  const declaredSecrets = extractWorkflowCallSecrets(ciBase);
+  const usedSecrets = [
+    ...new Set(
+      [...ciBase.matchAll(/\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}/g)].map(
+        (match) => match[1]
+      )
+    ),
+  ];
+  const secretIssues = [];
+  if (
+    declaredSecrets.length !== ALLOWED_REUSABLE_CI_SECRETS.length ||
+    !ALLOWED_REUSABLE_CI_SECRETS.every((name) => declaredSecrets.includes(name))
+  ) {
+    secretIssues.push(
+      `workflow_call.secrets must declare exactly ${ALLOWED_REUSABLE_CI_SECRETS.join(", ")}; found ${declaredSecrets.join(", ") || "none"}`
+    );
+  }
+  const unexpectedUsedSecrets = usedSecrets.filter(
+    (name) => !ALLOWED_REUSABLE_CI_SECRETS.includes(name)
+  );
+  if (unexpectedUsedSecrets.length > 0) {
+    secretIssues.push(`unexpected secrets referenced: ${unexpectedUsedSecrets.join(", ")}`);
+  }
+  pushFinding("CI-REUSABLE-MINIMAL-SECRETS", secretIssues);
+
+  const k6ChecksumIssues = [];
+  if (!ciBase.includes(`K6_VERSION="${K6_VERSION}"`)) {
+    k6ChecksumIssues.push("K6_VERSION pin v2.4.0");
+  }
+  if (!ciBase.includes(`K6_SHA256="${K6_SHA256}"`)) {
+    k6ChecksumIssues.push("pinned K6_SHA256 checksum");
+  }
+  if (
+    !ciBase.includes(
+      'echo "${K6_SHA256}  /tmp/k6.tar.gz" | sha256sum -c -'
+    )
+  ) {
+    k6ChecksumIssues.push("sha256sum -c verification before extracting k6");
+  }
+  pushFinding("CI-K6-CHECKSUM", k6ChecksumIssues);
 
   const k6Smoke = contents.k6Smoke ?? "";
   pushFinding(
@@ -143,6 +247,21 @@ export function verifyPipelineContents(contents) {
     ])
   );
 
+  const prodSecretIssues = [];
+  if (!hasExplicitCiReleaseSecrets(cdProd)) {
+    prodSecretIssues.push(
+      "ci-release-gate must explicitly pass only TURBO_TOKEN and TURBO_TEAM"
+    );
+  }
+  if (/secrets:\s*inherit/.test(cdProd)) {
+    prodSecretIssues.push("secrets: inherit must not be used");
+  }
+  pushFinding("CD-PROD-MINIMAL-CI-SECRETS", prodSecretIssues);
+  pushFinding(
+    "CD-PROD-IMAGE-TAG-VERIFY",
+    missingImageTagChecks(cdProd, "prod", "PROD_IMAGE_TAG")
+  );
+
   const cdQa = contents.cdQa ?? "";
   pushFinding(
     "CD-QA-PROMOTION-GATE",
@@ -158,6 +277,20 @@ export function verifyPipelineContents(contents) {
       "http://127.0.0.1:80/healthz",
       "http://127.0.0.1:8083/healthz",
     ])
+  );
+  const qaSecretIssues = [];
+  if (!hasExplicitCiReleaseSecrets(cdQa)) {
+    qaSecretIssues.push(
+      "ci-release-gate must explicitly pass only TURBO_TOKEN and TURBO_TEAM"
+    );
+  }
+  if (/secrets:\s*inherit/.test(cdQa)) {
+    qaSecretIssues.push("secrets: inherit must not be used");
+  }
+  pushFinding("CD-QA-MINIMAL-CI-SECRETS", qaSecretIssues);
+  pushFinding(
+    "CD-QA-IMAGE-TAG-VERIFY",
+    missingImageTagChecks(cdQa, "qa", "QA_IMAGE_TAG")
   );
 
   const functionalSmoke = contents.functionalSmoke ?? "";

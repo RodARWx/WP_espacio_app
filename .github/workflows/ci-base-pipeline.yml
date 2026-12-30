@@ -7,6 +7,11 @@ on:
     branches: [develop, qa, main]
   workflow_dispatch:
   workflow_call:
+    secrets:
+      TURBO_TOKEN:
+        required: false
+      TURBO_TEAM:
+        required: false
 
 jobs:
   lint-and-build:
@@ -268,11 +273,14 @@ jobs:
           name: backend-functional-jar
           path: apps/backend/infrastructure/target
 
-      - name: Install k6 2.4.0
+      - name: Install k6 2.4.0 (verified SHA-256)
         run: |
-          curl -fsSL https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz -o /tmp/k6.tar.gz
+          K6_VERSION="v2.4.0"
+          K6_SHA256="5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87"
+          curl -fsSL "https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-linux-amd64.tar.gz" -o /tmp/k6.tar.gz
+          echo "${K6_SHA256}  /tmp/k6.tar.gz" | sha256sum -c -
           tar -xzf /tmp/k6.tar.gz -C /tmp
-          sudo install -m 0755 /tmp/k6-v2.4.0-linux-amd64/k6 /usr/local/bin/k6
+          sudo install -m 0755 "/tmp/k6-${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
           k6 version
 
       - name: Start backend with functional profile

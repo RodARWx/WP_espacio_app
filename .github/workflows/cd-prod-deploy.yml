@@ -9,7 +9,9 @@ jobs:
   ci-release-gate:
     name: Release CI Gate (Unit, Functional, E2E, k6)
     uses: ./.github/workflows/ci-base-pipeline.yml
-    secrets: inherit
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
   build-and-push-prod-images:
     name: Build & Push PROD Docker Images
@@ -145,11 +147,14 @@ jobs:
             echo "Promoting PROD image tag: \$PROD_IMAGE_TAG from commit ${{ github.sha }}"
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml down 2>/dev/null || true
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml pull
-            if ! docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml config --images | grep -q ":\$PROD_IMAGE_TAG"; then
-              echo "PROD compose did not resolve promoted tag \$PROD_IMAGE_TAG"
-              docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml config --images
-              exit 1
-            fi
+            PROD_IMAGES="\$(docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml config --images)"
+            for service in backend shell public-qr; do
+              if ! printf '%s\n' "\$PROD_IMAGES" | grep -Eq "/espacioapp-prod-\${service}:\${PROD_IMAGE_TAG}\$"; then
+                echo "PROD compose did not resolve promoted tag \$PROD_IMAGE_TAG for \$service"
+                printf '%s\n' "\$PROD_IMAGES"
+                exit 1
+              fi
+            done
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
             HEALTHY=0
