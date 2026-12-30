@@ -21,15 +21,19 @@ const {
     <title>{title}</title>
     <style>
       :root {
-        --espacio-primary: var(--espacio-color-primary-500);
-        --espacio-accent: var(--espacio-color-success-500);
-        --espacio-billing: var(--espacio-color-warning-500);
+        /* Aligned with @espacio/ui tokens.css (project palette) */
+        --espacio-primary: #17324d;
+        --espacio-accent: #20a69a;
+        --espacio-billing: #e67e22;
         --espacio-surface: #ffffff;
-        --espacio-bg: var(--espacio-color-neutral-50);
-        --espacio-border: var(--espacio-color-neutral-200);
-        --espacio-text: var(--espacio-color-neutral-800);
-        --espacio-muted: var(--espacio-color-neutral-500);
-        --espacio-danger: var(--espacio-color-danger-500);
+        --espacio-bg: #f5f7fa;
+        --espacio-border: #cbd5e1;
+        --espacio-text: #1e242b;
+        --espacio-muted: #475569;
+        --espacio-danger: #b91c1c;
+        --espacio-danger-bg: #fef2f2;
+        --espacio-warning: #d97706;
+        --espacio-warning-bg: #fffbeb;
       }
 
       * {
@@ -81,6 +85,23 @@ const {
         margin: 2rem auto;
         padding: 0 1.25rem;
       }
+
+      .espacio-card {
+        background: var(--espacio-surface);
+        border: 1px solid var(--espacio-border);
+        border-radius: 0.75rem;
+        padding: 1.25rem;
+      }
+
+      .espacio-badge { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px; }
+      .espacio-badge--neutral { background: #e2e8f0; color: var(--espacio-text); }
+      .espacio-badge--danger { background: var(--espacio-danger-bg); color: var(--espacio-danger); }
+      .espacio-badge--warning { background: var(--espacio-warning-bg); color: var(--espacio-warning); }
+
+      .espacio-button { display: inline-block; font-size: 0.9rem; font-weight: 600; padding: 0.65rem 1rem; border-radius: 0.5rem; border: 1px solid transparent; cursor: pointer; }
+      .espacio-button:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--espacio-accent); outline-offset: 2px; }
+      .espacio-button--primary { background: var(--espacio-primary); color: #ffffff; }
+      .espacio-button--secondary { background: var(--espacio-surface); color: var(--espacio-primary); border-color: var(--espacio-border); }
     </style>
   </head>
   <body>

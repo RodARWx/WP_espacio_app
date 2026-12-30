@@ -5,7 +5,7 @@ const apiBaseUrl = import.meta.env.PUBLIC_API_GATEWAY_URL ?? "";
 const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
 ---
 
-<BaseLayout title="Property Street QR — ESPACIO">
+<BaseLayout title="Property Street QR - ESPACIO">
   <div
     id="qr-app"
     data-api-base-url={apiBaseUrl}
@@ -57,7 +57,7 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
       listing: PublicQrListing,
       shellUrl: string
     ): void {
-      document.title = `${listing.title} (${listing.code}) — ESPACIO`;
+      document.title = `${listing.title} (${listing.code}) - ESPACIO`;
 
       const article = createEl("article");
       article.className = "espacio-card";
@@ -152,8 +152,8 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
     ): void {
       document.title =
         status === 404
-          ? `QR Not Found (${code}) — ESPACIO`
-          : "Service Unavailable — ESPACIO";
+          ? `QR Not Found () - ESPACIO`
+          : "Service Unavailable - ESPACIO";
 
       const section = createEl(
         "section",
@@ -188,7 +188,7 @@ const shellUrl = import.meta.env.PUBLIC_SHELL_URL ?? "";
       const backLink = createEl(
         "a",
         "display: inline-block; margin-top: 1rem; text-decoration: none;",
-        "Return to ESPACIO Directory"
+        "Return - ESPACIO Directory"
       );
       backLink.className = "espacio-button espacio-button--primary";
       backLink.href = "/";

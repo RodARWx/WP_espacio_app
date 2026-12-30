@@ -158,7 +158,7 @@ export function CatalogRoutes({
         setItems([]);
         setAuthRequired(true);
         setErrorMessage(
-          "Authentication required — sign in with Keycloak above to load live catalog properties."
+          "Sign in to load your authenticated catalog view. Public listings are available without sign-in."
         );
         return;
       }

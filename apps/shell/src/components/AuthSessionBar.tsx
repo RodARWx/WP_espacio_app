@@ -175,22 +175,42 @@ export function AuthSessionBar({ onNavigate, fetchFn }: AuthSessionBarProps = {}
               Sign Out
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={isProcessingOidc}
-              onClick={() => void handleKeycloakSignIn()}
-              style={{
-                backgroundColor: ESPACIO_THEME_TOKENS.primary,
-                color: ESPACIO_THEME_TOKENS.surface,
-                border: "none",
-                borderRadius: "0.4rem",
-                padding: "0.35rem 0.75rem",
-                cursor: isProcessingOidc ? "wait" : "pointer",
-                fontSize: "0.8rem",
-              }}
-            >
-              {isProcessingOidc ? "Connecting..." : "Sign In with Keycloak"}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isProcessingOidc}
+                onClick={() => void handleKeycloakSignIn()}
+                style={{
+                  backgroundColor: "transparent",
+                  color: ESPACIO_THEME_TOKENS.primary,
+                  border: `1px solid ${ESPACIO_THEME_TOKENS.primary}`,
+                  borderRadius: "0.4rem",
+                  padding: "0.35rem 0.75rem",
+                  cursor: isProcessingOidc ? "wait" : "pointer",
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                }}
+              >
+                Register
+              </button>
+              <button
+                type="button"
+                disabled={isProcessingOidc}
+                onClick={() => void handleKeycloakSignIn()}
+                style={{
+                  backgroundColor: ESPACIO_THEME_TOKENS.primary,
+                  color: ESPACIO_THEME_TOKENS.surface,
+                  border: "none",
+                  borderRadius: "0.4rem",
+                  padding: "0.35rem 0.75rem",
+                  cursor: isProcessingOidc ? "wait" : "pointer",
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                }}
+              >
+                {isProcessingOidc ? "Connecting..." : "Sign In"}
+              </button>
+            </>
           )}
         </div>
       </div>
