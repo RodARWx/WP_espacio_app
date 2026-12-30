@@ -99,7 +99,7 @@ test.describe("Keycloak OIDC PKCE Login & Session Persistence (GPWP-190)", () =>
     await page.goto("/catalog");
     await expect(page.getByTestId("auth-session-bar")).toContainText("Guest (Public Catalog)");
 
-    await page.getByRole("button", { name: "Sign In with Keycloak" }).click();
+    await page.getByRole("button", { name: "Sign In" }).click();
 
     await expect(page.getByTestId("auth-session-bar")).toContainText("E2E Visitor (ROLE_VISITOR)");
     await expect(page.getByText("Authenticated Loft La Carolina")).toBeVisible();
