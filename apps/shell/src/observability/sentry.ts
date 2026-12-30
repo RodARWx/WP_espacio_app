@@ -30,12 +30,14 @@ export interface EspacioSentryConfig {
 
 /**
  * Normalizes build-time environment names to the supported Sentry environments.
+ * Returns null for missing/unknown values instead of silently defaulting to QA.
  */
-export function resolveSentryEnvironment(rawEnv?: string): EspacioSentryEnvironment {
+export function resolveSentryEnvironment(rawEnv?: string): EspacioSentryEnvironment | null {
   const normalized = rawEnv?.trim().toLowerCase();
   if (normalized === "prod" || normalized === "production") return "prod";
   if (normalized === "local" || normalized === "development") return "local";
-  return "qa";
+  if (normalized === "qa" || normalized === "staging") return "qa";
+  return null;
 }
 
 /**
@@ -65,6 +67,10 @@ export function buildEspacioSentryConfig(
   if (!dsn) return null;
 
   const environment = resolveSentryEnvironment(env.VITE_APP_ENV);
+  if (!environment) {
+    console.warn("Sentry disabled: VITE_APP_ENV must be explicitly set to qa, prod or local.");
+    return null;
+  }
   const config: EspacioSentryConfig = {
     dsn,
     environment,

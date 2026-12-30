@@ -46,6 +46,13 @@ describe("Sentry shell wiring (GPWP-185)", () => {
     expect(sentryMocks.init).not.toHaveBeenCalled();
   });
 
+  it("does not silently fall back to QA when VITE_APP_ENV is missing or unknown", () => {
+    expect(buildEspacioSentryConfig({ VITE_SENTRY_DSN: TEST_DSN })).toBeNull();
+    expect(buildEspacioSentryConfig({ VITE_SENTRY_DSN: TEST_DSN, VITE_APP_ENV: "staging-unknown" })).toBeNull();
+    expect(initEspacioSentry({ VITE_SENTRY_DSN: TEST_DSN })).toBe(false);
+    expect(sentryMocks.init).not.toHaveBeenCalled();
+  });
+
   it("applies QA=1.0 and PROD=0.2 trace sample rates without PII", () => {
     const qa = buildEspacioSentryConfig({
       VITE_SENTRY_DSN: TEST_DSN,
@@ -72,7 +79,8 @@ describe("Sentry shell wiring (GPWP-185)", () => {
   it("normalizes environment aliases and validates sample-rate overrides", () => {
     expect(resolveSentryEnvironment("production")).toBe("prod");
     expect(resolveSentryEnvironment("development")).toBe("local");
-    expect(resolveSentryEnvironment(undefined)).toBe("qa");
+    expect(resolveSentryEnvironment("qa")).toBe("qa");
+    expect(resolveSentryEnvironment(undefined)).toBeNull();
     expect(resolveSentryTracesSampleRate("prod", "0.5")).toBe(0.5);
     expect(resolveSentryTracesSampleRate("prod", "2")).toBe(0.2);
     expect(resolveSentryTracesSampleRate("qa", "not-a-number")).toBe(1.0);

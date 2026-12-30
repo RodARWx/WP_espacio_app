@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,8 +78,8 @@ export function validateSite24x7Monitors(monitors) {
       throw new Error(`Unsupported monitor environment: ${monitor.environment}`);
     }
     const url = new URL(monitor.url);
-    if (monitor.environment === "prod" && url.protocol !== "https:") {
-      throw new Error(`PROD monitor must use HTTPS: ${monitor.url}`);
+    if (monitor.environment !== "local" && url.protocol !== "https:") {
+      throw new Error(`${monitor.environment.toUpperCase()} monitor must use HTTPS: ${monitor.url}`);
     }
     if (!Array.isArray(monitor.expectedStatusCodes) || monitor.expectedStatusCodes.length === 0) {
       throw new Error(`Monitor ${monitor.id} requires expectedStatusCodes`);

@@ -13,7 +13,7 @@ Cloudflare (TLS Strict)
 AWS Application Load Balancer (HTTP/HTTPS listener)
         │  Target Group health check: GET /actuator/health → 200 UP
         ▼
-EC2 host :8080 -> backend-lb (Nginx 1.27 Alpine, passive failover)
+EC2 host :8080 -> backend-lb (nginx:1.27.5-alpine, passive failover)
         ├── backend-1 (Spring Boot replica, container :8080)
         └── backend-2 (Spring Boot replica, container :8080)
               ├── MySQL 8.4
@@ -25,8 +25,9 @@ EC2 host :8080 -> backend-lb (Nginx 1.27 Alpine, passive failover)
 - `backend-1` and `backend-2` share a YAML anchor (`x-qa-backend-common` / `x-prod-backend-common`) with identical environment, healthchecks (`/actuator/health` must contain `"status":"UP"`), and dependencies.
 - Both replicas expose only container port `8080`; no host port is published to avoid port collisions.
 - `backend-lb` (`nginx-ha-lb.conf`) listens on host `8080` and load-balances round-robin across `backend-1:8080` and `backend-2:8080` with `max_fails=3 fail_timeout=10s` and `proxy_next_upstream` for automatic failover of idempotent requests.
-- `backend-lb` waits for both replicas to be healthy (`depends_on: condition: service_healthy`).
-- Responses include `X-Upstream-Server` so operators and the CD workflow can verify traffic is distributed across both replicas.
+- `backend-lb` waits only for both replica containers to start (`depends_on: condition: service_started`) so one unhealthy replica cannot block the load balancer from starting; passive failover routes around a failed replica.
+- `X-Forwarded-Proto` preserves an upstream ALB/Cloudflare value via `map $http_x_forwarded_proto` with `$scheme` fallback for non-proxied requests.
+- `X-Upstream-Server` is exposed only on `GET /actuator/health` (not on every response) so the CD verifier (`infra/aws/scripts/verify-ha-replicas.sh`) can confirm both replicas serve HTTP `200` with `"status":"UP"`. Comma-separated retry values from `$upstream_addr` are split and deduplicated.
 
 ### AWS ALB External Steps (authorized operator)
 1. Keep the existing ALB target group pointing to the EC2 host on port `8080` (now served by `backend-lb`).

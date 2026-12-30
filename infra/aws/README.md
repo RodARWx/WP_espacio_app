@@ -6,7 +6,7 @@
 - **Related Jira Tickets:** `GPWP-28, GPWP-38, GPWP-58, GPWP-62`
 
 ## Responsibility
-QA & PROD High-Availability deployment blueprints with multi-AZ redundancy, automated health checks (`/actuator/health/readiness`), and S3 storage for 2D sketches & PDF invoices.
+QA & PROD High-Availability deployment blueprints with multi-AZ redundancy, automated health checks (`/actuator/health`), and S3 storage for 2D sketches & PDF invoices.
 
 ## GPWP-185 HA Additions
 - Dual backend replicas (`backend-1`, `backend-2`) plus Nginx HA load balancer (`nginx-ha-lb.conf`) in QA/PROD Compose.

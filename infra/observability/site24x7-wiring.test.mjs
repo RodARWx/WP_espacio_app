@@ -49,6 +49,13 @@ test("validateSite24x7Monitors rejects duplicate ids, insecure PROD URLs and emp
     () => validateSite24x7Monitors([{ ...base, url: "http://api.espacio.app/actuator/health" }]),
     /must use HTTPS/
   );
+  assert.throws(
+    () =>
+      validateSite24x7Monitors([
+        { ...base, id: "qa-api", displayName: "QA API", environment: "qa", url: "http://api.qa.espacio.app/actuator/health" },
+      ]),
+    /QA monitor must use HTTPS/
+  );
 });
 
 test("buildSite24x7MonitorPayload includes keyword and status expectations", () => {

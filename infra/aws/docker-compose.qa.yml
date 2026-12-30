@@ -86,7 +86,7 @@ services:
     container_name: espacio-qa-backend-2
 
   backend-lb:
-    image: nginx:1.27-alpine
+    image: nginx:1.27.5-alpine
     container_name: espacio-qa-backend-lb
     restart: unless-stopped
     volumes:
@@ -95,9 +95,9 @@ services:
       - "8080:80"
     depends_on:
       backend-1:
-        condition: service_healthy
+        condition: service_started
       backend-2:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
       interval: 10s

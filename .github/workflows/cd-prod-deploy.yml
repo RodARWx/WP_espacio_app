@@ -143,7 +143,7 @@ jobs:
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
             HEALTHY=0
             for attempt in \$(seq 1 24); do
-              if curl -sf http://127.0.0.1:8080/actuator/health >/dev/null && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
+              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
                 echo "Healthchecks passed on attempt \$attempt/24"
                 HEALTHY=1
                 break
@@ -156,15 +156,5 @@ jobs:
               docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
               exit 1
             fi
-            UPSTREAMS=\$(for i in 1 2 3 4 5 6; do
-              curl -s -D - -o /dev/null http://127.0.0.1:8080/actuator/health \
-                | awk 'BEGIN{IGNORECASE=1} /^X-Upstream-Server:/{gsub(/\r/,""); print \$2}'
-            done | sort -u | sed '/^$/d')
-            UPSTREAM_COUNT=\$(printf '%s\n' "\$UPSTREAMS" | grep -c . || true)
-            echo "Healthy backend replicas behind Nginx LB: \$UPSTREAM_COUNT (\$UPSTREAMS)"
-            if [ "\$UPSTREAM_COUNT" -lt 2 ]; then
-              echo "Expected both HA backend replicas to serve traffic through backend-lb"
-              docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
-              exit 1
-            fi
+            bash infra/aws/scripts/verify-ha-replicas.sh infra/aws/docker-compose.prod.yml
           EOF
