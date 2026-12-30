@@ -102,8 +102,8 @@ jobs:
             pnpm turbo run test
           fi
 
-      - name: Run security & ops guard unit tests
-        run: node --test infra/ops/*.test.mjs infra/security/*.test.mjs
+      - name: Run security, HA & observability guard unit tests
+        run: node --test infra/ops/*.test.mjs infra/security/*.test.mjs infra/observability/*.test.mjs
 
       - name: Run monorepo & secret audit
         run: node infra/ops/monorepo-audit.mjs .

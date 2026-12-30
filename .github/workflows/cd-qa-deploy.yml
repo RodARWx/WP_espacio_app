@@ -89,6 +89,9 @@ jobs:
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
           PUBLIC_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
+          VITE_APP_ENV: qa
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: espacio-shell-qa@${{ github.sha }}
         run: |
           VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build
           VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build
@@ -149,6 +152,17 @@ jobs:
             done
             if [ "\$HEALTHY" -ne 1 ]; then
               echo "Healthcheck failed after 24 attempts"
+              docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
+              exit 1
+            fi
+            UPSTREAMS=\$(for i in 1 2 3 4 5 6; do
+              curl -s -D - -o /dev/null http://127.0.0.1:8080/actuator/health \
+                | awk 'BEGIN{IGNORECASE=1} /^X-Upstream-Server:/{gsub(/\r/,""); print \$2}'
+            done | sort -u | sed '/^$/d')
+            UPSTREAM_COUNT=\$(printf '%s\n' "\$UPSTREAMS" | grep -c . || true)
+            echo "Healthy backend replicas behind Nginx LB: \$UPSTREAM_COUNT (\$UPSTREAMS)"
+            if [ "\$UPSTREAM_COUNT" -lt 2 ]; then
+              echo "Expected both HA backend replicas to serve traffic through backend-lb"
               docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
               exit 1
             fi

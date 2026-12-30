@@ -31,3 +31,16 @@ EC2 QA Instance (backend Spring Boot monolith :8080)
 - **Interval:** `15s` | **Timeout:** `5s`
 - **Healthy Threshold:** `2` | **Unhealthy Threshold:** `3`
 - **QA Exclusions (Intentional):** Single-AZ deployment, no RDS Multi-AZ failover, no Auto-Scaling Group.
+
+## 3. Sprint 5 HA Backend Replicas (`GPWP-185`)
+
+Both `infra/aws/docker-compose.qa.yml` and `infra/aws/docker-compose.prod.yml` now run two backend replicas (`backend-1`, `backend-2`) behind a local Nginx HA load balancer (`backend-lb`) on host `:8080`:
+
+```text
+AWS ALB -> EC2 :8080 (backend-lb) -> backend-1:8080 / backend-2:8080
+                                      (round-robin + max_fails failover)
+```
+
+- The ALB target group still points to EC2 `:8080`; no AWS mutation is required for the container-level replica failover.
+- Zone-level HA (second EC2 instance in another AZ registered to the same target group, or ECS/ASG) remains an authorized external AWS step documented in [`ha-alb-replicas-runbook.md`](./ha-alb-replicas-runbook.md).
+- Health checks for both replicas and the LB are defined in Compose, and CD verifies two distinct `X-Upstream-Server` values before declaring deployment healthy.
