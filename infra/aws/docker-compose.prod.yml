@@ -46,7 +46,7 @@ services:
       retries: 5
 
   backend:
-    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-backend:prod-latest
+    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-backend:${PROD_IMAGE_TAG:-prod-latest}
     container_name: espacio-prod-backend
     restart: unless-stopped
     ports:
@@ -69,14 +69,14 @@ services:
         condition: service_healthy
 
   shell:
-    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-shell:prod-latest
+    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-shell:${PROD_IMAGE_TAG:-prod-latest}
     container_name: espacio-prod-shell
     restart: unless-stopped
     ports:
       - "80:8080"
 
   public-qr:
-    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-public-qr:prod-latest
+    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-public-qr:${PROD_IMAGE_TAG:-prod-latest}
     container_name: espacio-prod-public-qr
     restart: unless-stopped
     ports:

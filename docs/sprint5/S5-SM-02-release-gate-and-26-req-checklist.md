@@ -14,9 +14,9 @@
 
 | Stage | Source → Target | Required Checks | Approval / Merge Rule |
 | :--- | :--- | :--- | :--- |
-| **Feature Integration** | `feature/*`, `fix/*`, `docs/*`, `ops/*` → `develop` | `ci-base-pipeline.yml` (Lint & Build, SOLID Checklist Gate, Unit Tests, Docker Build) + `owasp-qa-gate.yml` | Standard peer review + all CI checks green |
-| **QA Promotion** | `develop` → `qa` | All CI checks green + `cd-qa-deploy.yml` (S3 + EC2 + ALB `:8080`) | Team/SM coordination after QA smoke verification |
-| **Production Release** | `qa` → `main` | All CI + OWASP + Smoke checks green + `cd-prod-deploy.yml` | **Exclusively approved & merged by `JuanGuevara90`** |
+| **Feature Integration** | `feature/*`, `fix/*`, `docs/*`, `ops/*` → `develop` | `ci-base-pipeline.yml` (Lint & Build, SOLID Checklist Gate, Unit, Functional, E2E, k6, Docker Build) + `owasp-qa-gate.yml` | Standard peer review + all CI checks green |
+| **QA Promotion** | `develop` → `qa` | All CI checks green + `cd-qa-deploy.yml` reusable CI gate + S3 + EC2 (`QA_IMAGE_TAG=qa-<sha>`) + healthchecks | Team/SM coordination after QA smoke verification |
+| **Production Release** | `qa` → `main` | All CI + OWASP + Smoke checks green + `cd-prod-deploy.yml` reusable CI gate + S3 + EC2 (`PROD_IMAGE_TAG=prod-<sha>`) + EC2/ALB healthchecks | **Exclusively approved & merged by `JuanGuevara90`** |
 
 ### Current Open PRs on `RodARWx/WP_espacio_app` (as of 2026-12-22)
 
@@ -38,7 +38,7 @@
 | 5 | **Security (Cloudflare / Keycloak / CORS)** | In Progress | Keycloak OIDC PKCE + JWT + CORS active; Cloudflare HTTPS routing to be finalized in QA/PROD | `GPWP-184` (OPS) |
 | 6 | **AWS + PaaS (S3, EC2, ALB, etc.)** | In Progress | AWS S3 static frontends + EC2 Docker Compose + AWS ALB (`cd-qa-deploy.yml`, `cd-prod-deploy.yml`). **Recommendation:** isolate QA and PROD in separate AWS accounts | `GPWP-184`, `GPWP-185`, `GPWP-186` (OPS) |
 | 7 | **Payment Gateway (Stripe)** | Pending | `POST /api/v1/webhooks/stripe` permitAll exists; Stripe checkout, webhook & refund flow in Sprint 5 | `GPWP-182` (BE) |
-| 8 | **Testing in CI/CD (Unit, Functional, E2E, k6)** | In Progress | Unit + OWASP + Docker build in GitHub Actions; Playwright E2E & k6 load testing to be wired/stabilized | `GPWP-186` (OPS), `GPWP-190` (FE) |
+| 8 | **Testing in CI/CD (Unit, Functional, E2E, k6)** | Ready (CI) / Live PROD deploy pending | `ci-base-pipeline.yml` runs Unit, Functional (backend integration + HTTP smoke on `functional` profile), Playwright E2E and k6 smoke/load jobs on PR and merge to `develop`/`qa`/`main`; `cd-qa-deploy.yml` and `cd-prod-deploy.yml` reuse the CI gate, pin images by commit SHA, and verify EC2/ALB healthchecks. Live QA/PROD deployment still requires external secrets and release-owner merge approval (`GPWP-186`) | `GPWP-186` (OPS), `GPWP-190` (FE) |
 | 9 | **Docker & DockerHub** | Ready | Dockerfiles + `docker-compose.{local,qa,prod}.yml` + DockerHub push in CD | Done |
 | 10 | **Design Principles (≥4: SOLID, DRY, KISS, GRASP, etc.)** | Ready | Enforced via PR SOLID gate + `ADR-020` + domain/application separation | `GPWP-183` (ARCH) |
 | 11 | **Databases (≥4: Relational, Cache, Document, etc.)** | In Progress | MySQL 8.4 (Flyway `V1`–`V4` + JPA), MongoDB 7.0 (Audit), Redis 7.2 (10-min lock). Qdrant removed in QA/PROD (`GPWP-172`); verify 4th DB or document final DB count | `GPWP-181` (BE) |
