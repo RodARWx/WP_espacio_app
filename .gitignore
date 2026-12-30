@@ -43,3 +43,8 @@ apps/desktop/release/
 
 # Storybook static output
 storybook-static/
+
+# Playwright E2E artifacts
+playwright-report/
+test-results/
+.playwright-cache/

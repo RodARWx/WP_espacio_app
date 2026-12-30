@@ -178,7 +178,10 @@ export class HttpQrListingRepository implements QrListingRepository {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(baseUrl = "", fetchImpl: typeof fetch = globalThis.fetch) {
+  constructor(
+    baseUrl = "",
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init)
+  ) {
     this.baseUrl = baseUrl.trim().replace(/\/+$/, "");
     this.fetchImpl = fetchImpl;
   }

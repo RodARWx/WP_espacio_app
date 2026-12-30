@@ -14,7 +14,9 @@
         "VITE_KEYCLOAK_CLIENT_ID",
         "VITE_MF_CATALOG_URL",
         "VITE_SENTRY_DSN",
-        "VITE_APP_ENV"
+        "VITE_APP_ENV",
+        "PUBLIC_API_GATEWAY_URL",
+        "PUBLIC_SHELL_URL"
       ],
       "outputs": ["dist/**", ".next/**", "pkg/**", "build/**"]
     },

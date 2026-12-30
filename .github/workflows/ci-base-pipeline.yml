@@ -120,6 +120,60 @@ jobs:
         if: hashFiles('pom.xml') != ''
         run: mvn -B test
 
+  e2e-playwright:
+    name: Playwright E2E Suite
+    runs-on: ubuntu-latest
+    needs: lint-and-build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-e2e-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-e2e-
+            ${{ runner.os }}-turbo-
+
+      - name: Setup pnpm 9.15.0
+        uses: pnpm/action-setup@v4
+        with:
+          version: "9.15.0"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install workspace dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Install Playwright Chromium browser
+        run: pnpm --filter shell exec playwright install --with-deps chromium
+
+      - name: Build frontends and run Playwright E2E tests
+        env:
+          CI: "true"
+          TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+          TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+          VITE_API_GATEWAY_URL: ""
+          PUBLIC_API_GATEWAY_URL: ""
+          PUBLIC_SHELL_URL: "http://localhost:5000"
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-report
+          path: |
+            apps/shell/playwright-report
+            apps/shell/test-results
+          retention-days: 7
+
   solid-checklist-gate:
     name: SOLID Checklist Verification Gate
     runs-on: ubuntu-latest

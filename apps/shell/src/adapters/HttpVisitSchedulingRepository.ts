@@ -192,27 +192,39 @@ export class HttpVisitSchedulingRepository implements VisitSchedulingRepository 
     } catch (error) {
       if (error instanceof GatewayHttpError) {
         if (error.status === 401) {
-          throw new Error(
-            "Authentication required (401). Sign in with Keycloak or attach a valid Bearer JWT before scheduling a visit."
+          throw new GatewayHttpError(
+            "Authentication required (401). Sign in with Keycloak or attach a valid Bearer JWT before scheduling a visit.",
+            error.status,
+            error.errorCode
           );
         }
         if (error.status === 403) {
-          throw new Error(
-            "Access denied (403). Your current Keycloak role does not allow scheduling this visit."
+          throw new GatewayHttpError(
+            "Access denied (403). Your current Keycloak role does not allow scheduling this visit.",
+            error.status,
+            error.errorCode
           );
         }
         if (error.status === 409) {
-          throw new Error(
-            "This time slot is temporarily locked by another user (10-minute Redis lock). Please choose another slot or try again shortly."
+          throw new GatewayHttpError(
+            "This time slot is temporarily locked by another user (10-minute Redis lock). Please choose another slot or try again shortly.",
+            error.status,
+            error.errorCode
           );
         }
         if (error.status === 404 || error.status === 410) {
-          throw new Error(
-            "The selected property does not exist or is no longer available."
+          throw new GatewayHttpError(
+            "The selected property does not exist or is no longer available.",
+            error.status,
+            error.errorCode
           );
         }
         if (error.status === 400 || error.status === 422) {
-          throw new Error(error.message || "Invalid visit scheduling request.");
+          throw new GatewayHttpError(
+            error.message || "Invalid visit scheduling request.",
+            error.status,
+            error.errorCode
+          );
         }
       }
       throw error;

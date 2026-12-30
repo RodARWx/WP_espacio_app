@@ -1,5 +1,6 @@
 import { QueryClient, onlineManager } from "@tanstack/react-query";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { GatewayHttpError } from "../adapters/GatewayClient";
 import { useShellStore } from "../stores/useShellStore";
 
 export const QUERY_CACHE_STORAGE_KEY = "ESPACIO_TANSTACK_QUERY_CACHE";
@@ -22,7 +23,12 @@ export function createAppQueryClient(): QueryClient {
       },
       mutations: {
         networkMode: "offlineFirst",
-        retry: 3,
+        retry: (failureCount, error) => {
+          if (error instanceof GatewayHttpError && error.status >= 400 && error.status < 500) {
+            return false;
+          }
+          return failureCount < 3;
+        },
       },
     },
   });
