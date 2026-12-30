@@ -106,15 +106,24 @@
   "scopeMappings": [
     {
       "clientScope": "espacio:admin",
-      "roles": ["admin"]
+      "roles": [
+        "admin"
+      ]
     },
     {
       "clientScope": "espacio:owner",
-      "roles": ["owner", "admin"]
+      "roles": [
+        "owner",
+        "admin"
+      ]
     },
     {
       "clientScope": "espacio:visitor",
-      "roles": ["visitor", "owner", "admin"]
+      "roles": [
+        "visitor",
+        "owner",
+        "admin"
+      ]
     }
   ],
   "clients": [
@@ -131,16 +140,24 @@
       "redirectUris": [
         "https://qa.espacio.ec/*",
         "http://localhost:3000/*",
-        "http://localhost:5173/*"
+        "http://localhost:5173/*",
+        "https://qa.espacio.app/*",
+        "https://espacio.app/*",
+        "https://app.espacio.app/*",
+        "http://localhost:5000/*"
       ],
       "webOrigins": [
         "https://qa.espacio.ec",
         "http://localhost:3000",
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "https://qa.espacio.app",
+        "https://espacio.app",
+        "https://app.espacio.app",
+        "http://localhost:5000"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://qa.espacio.ec/*##http://localhost:3000/*"
+        "post.logout.redirect.uris": "https://qa.espacio.ec/*##http://localhost:3000/*##https://qa.espacio.app/*##https://espacio.app/*##https://app.espacio.app/*##http://localhost:5000/*"
       },
       "defaultClientScopes": [
         "profile",
@@ -196,7 +213,9 @@
       "email": "qa-admin@espacio.ec",
       "firstName": "QA",
       "lastName": "Admin",
-      "realmRoles": ["admin"]
+      "realmRoles": [
+        "admin"
+      ]
     },
     {
       "username": "qa-owner",
@@ -205,7 +224,9 @@
       "email": "qa-owner@espacio.ec",
       "firstName": "QA",
       "lastName": "Owner",
-      "realmRoles": ["owner"]
+      "realmRoles": [
+        "owner"
+      ]
     },
     {
       "username": "qa-visitor",
@@ -214,7 +235,9 @@
       "email": "qa-visitor@espacio.ec",
       "firstName": "QA",
       "lastName": "Visitor",
-      "realmRoles": ["visitor"]
+      "realmRoles": [
+        "visitor"
+      ]
     }
   ]
 }

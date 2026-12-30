@@ -45,6 +45,26 @@ services:
       timeout: 5s
       retries: 5
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: espacio-prod-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-change_me_keycloak_password}
+      KC_PROXY_HEADERS: xforwarded
+    ports:
+      - "${KEYCLOAK_PORT:-8443}:8080"
+    volumes:
+      - ../keycloak/espacio-qa-realm.json:/opt/keycloak/data/import/espacio-qa-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && echo -e 'GET /realms/espacio-qa/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'espacio-qa' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   backend:
     image: ${DOCKERHUB_USERNAME}/espacioapp-prod-backend:prod-latest
     container_name: espacio-prod-backend
@@ -59,13 +79,15 @@ services:
       SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-https://auth.espacio.app/realms/espacio/protocol/openid-connect/certs}
+      KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-https://auth.espacio.app/realms/espacio-qa/protocol/openid-connect/certs}
     depends_on:
       mysql:
         condition: service_healthy
       mongodb:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
 
   shell:
