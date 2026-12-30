@@ -28,4 +28,4 @@ Sprint 5 (Objetivo HA + TLS, GPWP-184):
                                         └── auth-qa.espacio.app / auth.espacio.app ──▶ EC2/ALB Keycloak (:8443, HTTPS edge)
 ```
 
-> **GPWP-184 (repo-side, this ticket):** QA/PROD compose now include a `keycloak` service (realm import + healthcheck) and `backend` depends on it; CD workflows pass `VITE_KEYCLOAK_*` at build time. Cloudflare DNS/SSL/WAF records, origin certificates, and real AWS/Cloudflare secrets/vars are **external infra steps** (require authorized Cloudflare/AWS access) — not executed here and no secrets committed.
+> **GPWP-184 (repo-side, this ticket):** QA/PROD compose now include a `keycloak` service in production mode (`start --import-realm`) with dedicated PostgreSQL persistence and separate realms/clients (`espacio-qa` / `espacio-web-qa` for QA, `espacio` / `espacio-web` for PROD); `backend` depends on it and CD workflows pass `VITE_KEYCLOAK_*` at build time. Cloudflare DNS/SSL/WAF records, origin certificates, and real AWS/Cloudflare secrets/vars are **external infra steps** (require authorized Cloudflare/AWS access) — not executed here and no secrets committed.
