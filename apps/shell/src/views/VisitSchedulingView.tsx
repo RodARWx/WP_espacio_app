@@ -99,10 +99,15 @@ export function VisitSchedulingView({
   });
 
   useEffect(() => {
-    if (selectedPropertyId && !form.getValues("propertyId")) {
+    if (!selectedPropertyId) {
+      return;
+    }
+    const current = form.getValues("propertyId");
+    const optionAvailable = properties.some((p) => p.id === selectedPropertyId);
+    if (optionAvailable && (!current || current === selectedPropertyId)) {
       form.setValue("propertyId", selectedPropertyId, { shouldValidate: true });
     }
-  }, [form, selectedPropertyId]);
+  }, [form, selectedPropertyId, properties]);
 
   /**
    * Handles valid form submission.
