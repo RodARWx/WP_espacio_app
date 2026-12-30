@@ -8,6 +8,9 @@
 ## Responsibility
 Production/QA Dockerfiles and compose manifests orchestrating Spring Boot, API Gateway, Keycloak, MySQL 8.4, MongoDB, Redis, Qdrant Vector DB, n8n, Strapi, and Nginx.
 
+## n8n Workflow Wiring (`GPWP-187`)
+`docker-compose.local.yml` runs `n8nio/n8n:2.50.21` with `N8N_WEBHOOK_SHARED_SECRET`, `N8N_NOTIFICATION_FROM_EMAIL`, and a read-only mount of `infra/n8n/workflows` at `/workflows`. QA/PROD compose files expose the same service under the optional `n8n` profile (`127.0.0.1:5678`, persistent volume, no default startup). Import/activation steps, webhook contract, and offline verification are documented in [`infra/n8n/README.md`](../n8n/README.md).
+
 ## Local Stack Validation & 5-Service Smoke Check (`GPWP-88`)
 
 1. Copy the placeholder environment template:

@@ -102,8 +102,11 @@ jobs:
             pnpm turbo run test
           fi
 
-      - name: Run security & ops guard unit tests
-        run: node --test infra/ops/*.test.mjs infra/security/*.test.mjs
+      - name: Run security, ops & n8n guard unit tests
+        run: node --test infra/ops/*.test.mjs infra/security/*.test.mjs infra/n8n/*.test.mjs
+
+      - name: Verify n8n visit/payment webhook workflow contract
+        run: node infra/n8n/verify-n8n-workflows.mjs --verify
 
       - name: Run monorepo & secret audit
         run: node infra/ops/monorepo-audit.mjs .

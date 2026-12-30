@@ -1,0 +1,115 @@
+{
+  "id": "espacioVisitPay1",
+  "name": "ESPACIO - Visit and Payment Confirmation Notifications",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "espacio-visit-payment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e01",
+      "name": "Webhook - Visit or Payment Event",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 2,
+      "webhookId": "d0e1f2a3-b4c5-4d6e-8f90-1234567890ab"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const input = $json ?? {};\nconst body = input.body && typeof input.body === \"object\" ? input.body : input;\nconst headers = input.headers && typeof input.headers === \"object\" ? input.headers : {};\n\nconst secretKey = Object.keys(headers).find((key) => key.toLowerCase() === \"x-webhook-secret\");\nconst providedSecret = secretKey ? String(headers[secretKey]) : \"\";\nconst expectedSecret = $env.N8N_WEBHOOK_SHARED_SECRET || \"\";\nif (!expectedSecret || providedSecret !== expectedSecret) {\n  throw new Error(\"Unauthorized webhook: invalid or missing x-webhook-secret header\");\n}\n\nconst allowedTypes = [\"visit.confirmed\", \"payment.confirmed\"];\nconst eventType = String(body.eventType || \"\").trim();\nif (!allowedTypes.includes(eventType)) {\n  throw new Error(`Unsupported eventType '${eventType}'. Expected one of: ${allowedTypes.join(\", \")}`);\n}\n\nconst eventId = String(body.eventId || \"\").trim();\nconst visitId = String(body.visitId || \"\").trim();\nconst propertyId = String(body.propertyId || \"\").trim();\nconst recipient = String(body.recipient || \"\").trim();\nconst environment = String(body.environment || \"\").trim().toLowerCase();\nconst occurredAt = String(body.occurredAt || \"\").trim();\n\nif (!eventId || !visitId || !propertyId || !recipient || !environment || !occurredAt) {\n  throw new Error(\"Missing required fields: eventId, eventType, visitId, propertyId, recipient, environment, occurredAt\");\n}\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {\n  throw new Error(`Invalid recipient email: ${recipient}`);\n}\nif (![\"local\", \"qa\", \"prod\"].includes(environment)) {\n  throw new Error(`Unsupported environment: ${environment}`);\n}\nif (Number.isNaN(Date.parse(occurredAt))) {\n  throw new Error(`Invalid occurredAt timestamp: ${occurredAt}`);\n}\n\nconst isPayment = eventType === \"payment.confirmed\";\nlet paymentLine = \"\";\nif (isPayment) {\n  const amount = Number(body.amount);\n  const currency = String(body.currency || \"\").trim().toUpperCase();\n  if (!Number.isFinite(amount) || amount < 0) {\n    throw new Error(\"payment.confirmed events require a numeric non-negative amount\");\n  }\n  if (!/^[A-Z]{3}$/.test(currency)) {\n    throw new Error(\"payment.confirmed events require a 3-letter ISO currency code\");\n  }\n  paymentLine = `Monto: ${amount.toFixed(2)} ${currency}`;\n}\n\nconst envLabel = environment === \"prod\" ? \"ESPACIO\" : `ESPACIO ${environment.toUpperCase()}`;\nconst subject = isPayment\n  ? `[${envLabel}] Pago confirmado - Visita ${visitId}`\n  : `[${envLabel}] Visita confirmada - ${visitId}`;\n\nconst lines = [\n  \"Hola,\",\n  \"\",\n  isPayment ? \"Confirmamos el pago de tu visita.\" : \"Tu visita ha sido confirmada.\",\n  \"\",\n  `Visita: ${visitId}`,\n  `Propiedad: ${propertyId}`,\n  `Evento: ${eventType}`,\n  `Ambiente: ${environment}`,\n  `Fecha del evento: ${occurredAt}`,\n];\nif (paymentLine) lines.push(paymentLine);\nlines.push(\"\", \"ESPACIO - Plataforma de evaluacion espacial y visitas verificadas\");\n\nreturn {\n  json: {\n    eventId,\n    eventType,\n    environment,\n    occurredAt,\n    visitId,\n    propertyId,\n    notification: {\n      channel: \"email\",\n      to: recipient,\n      subject,\n      text: lines.join(\"\\n\"),\n    },\n  },\n};",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e02",
+      "name": "Validate Event and Build Notification",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        260,
+        0
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.N8N_NOTIFICATION_FROM_EMAIL }}",
+        "toEmail": "={{ $json.notification.to }}",
+        "subject": "={{ $json.notification.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.notification.text }}",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e03",
+      "name": "Send Notification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [
+        520,
+        0
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, eventId: $json.eventId, eventType: $json.eventType, environment: $json.environment, channel: $json.notification.channel } }}",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e04",
+      "name": "Respond Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        780,
+        0
+      ],
+      "typeVersion": 1.1
+    }
+  ],
+  "connections": {
+    "Webhook - Visit or Payment Event": {
+      "main": [
+        [
+          {
+            "node": "Validate Event and Build Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event and Build Notification": {
+      "main": [
+        [
+          {
+            "node": "Send Notification Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Notification Email": {
+      "main": [
+        [
+          {
+            "node": "Respond Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

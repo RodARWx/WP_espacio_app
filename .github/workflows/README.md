@@ -9,7 +9,7 @@
 
 ## Responsibility
 Automated CI/CD pipelines across `develop`, `qa`, and `main`:
-- `ci-base-pipeline.yml`: Runs selective Turborepo `lint`, `build`, and `test` on PRs (`--filter=...[origin/<base_ref>]`) with `.turbo` caching, `infra/ops/monorepo-audit.mjs` (including `AUDIT-SECRETS`), `unit-tests`, `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP), and `docker-build-verify` (with no PROD push).
+- `ci-base-pipeline.yml`: Runs selective Turborepo `lint`, `build`, and `test` on PRs (`--filter=...[origin/<base_ref>]`) with `.turbo` caching, `infra/ops/monorepo-audit.mjs` (including `AUDIT-SECRETS`), `infra/n8n/verify-n8n-workflows.mjs` (GPWP-187 n8n webhook workflow contract for QA/PROD fixtures), `unit-tests`, `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP), and `docker-build-verify` (with no PROD push).
 - `owasp-qa-gate.yml`: Static OWASP baseline scan and security guard tests.
 - `sentry-qa-smoke.yml`: Sentry QA wiring smoke verification.
 - `cd-qa-deploy.yml`: Triggered on push to `qa` (or manual dispatch). Builds/pushes QA Docker images (`espacioapp-qa-{backend,shell,public-qr}`) to DockerHub, syncs static `dist/` frontends (`shell`, `@espacio/public-qr`) to QA S3 buckets, and redeploys `infra/aws/docker-compose.qa.yml` on QA EC2 with health check verification.
