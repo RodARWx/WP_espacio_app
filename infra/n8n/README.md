@@ -12,7 +12,7 @@ Config-as-code workflow exports and verification for ESPACIO operational notific
 
 | Path | Purpose |
 |---|---|
-| `infra/n8n/workflows/espacio-visit-payment-notifications.json` | Importable n8n workflow JSON (inactive by default) with Webhook → Code validation → Send Email → Respond to Webhook |
+| `infra/n8n/workflows/espacio-visit-payment-notifications.json` | Importable n8n workflow JSON (inactive by default) with Webhook → Code validation → IF 401/400 branches, Send Email and Respond 200 |
 | `infra/n8n/fixtures/*.json` | QA and PROD sample webhook payloads for `visit.confirmed` and `payment.confirmed` |
 | `infra/n8n/verify-n8n-workflows.mjs` | Offline contract verifier/simulator; validates workflow structure, event schema, secret hygiene, fixtures, negative cases, and compose wiring |
 | `infra/n8n/verify-n8n-workflows.test.mjs` | Node test suite for the verifier and code node behavior |
@@ -30,16 +30,26 @@ Backend outbox / Stripe relay
 Webhook (POST, responseNode)
         ▼
 Code: Validate Event and Build Notification
-  ├─ rejects missing/invalid x-webhook-secret
+  ├─ validates x-webhook-secret (constant-time) and returns structured result (never throws)
   ├─ accepts eventType: visit.confirmed | payment.confirmed
   ├─ validates eventId, visitId, propertyId, recipient, environment, occurredAt
-  ├─ requires amount + ISO currency for payment.confirmed
+  ├─ requires a finite numeric amount >= 0 (no coercion) + uppercase 3-letter currency for payment.confirmed
   └─ builds notification.to / subject / text
+        ▼
+IF Is Authorized? ── false ──▶ Respond Unauthorized: 401 JSON { accepted: false, error }
+        │ true
+        ▼
+IF Is Valid Payload? ── false ──▶ Respond Bad Request: 400 JSON { accepted: false, error }
+        │ true
         ▼
 Send Notification Email (SMTP credential bound in n8n UI)
         ▼
-Respond to Webhook: 200 JSON { accepted, eventId, eventType, environment, channel }
+Respond Accepted: 200 JSON { accepted, eventId, eventType, environment, channel }
+  └─ reads the Code node item via $('Validate Event and Build Notification').item.json
+     because emailSend replaces $json with the SMTP response
 ```
+
+**Idempotency/deduplication:** this workflow does not persist or deduplicate `eventId`; retry/deduplication responsibility stays with the backend outbox/webhook adapter (`GPWP-182`).
 
 ### Webhook endpoint
 
@@ -123,7 +133,7 @@ Then, through an SSH tunnel to `127.0.0.1:5678`, bind the SMTP credential in the
 
 ## Verification
 
-Run the offline contract verifier (validates workflow structure, schema, QA/PROD fixture simulations, auth/validation rejections, secret hygiene, and compose wiring):
+Run the offline contract verifier (validates workflow structure/branches, schema, QA/PROD fixture simulations, HTTP 401/400 responses, strict payment amount validation, secret hygiene, and compose wiring):
 
 ```bash
 node infra/n8n/verify-n8n-workflows.mjs --verify
@@ -140,5 +150,5 @@ docker compose --env-file infra/docker/.env.example -f infra/aws/docker-compose.
 
 ### What is verified vs. pending
 
-- **Verified in repo/CI:** workflow JSON structure and node chain, event validation for QA/PROD `visit.confirmed` and `payment.confirmed` fixtures, shared-secret enforcement, no embedded credentials, compose wiring, local/QA/PROD compose syntax.
+- **Verified in repo/CI:** workflow JSON structure and 8-node branch graph, HTTP 401/400/200 routing simulation, event validation for QA/PROD `visit.confirmed` and `payment.confirmed` fixtures, strict numeric `amount` validation without coercion, shared-secret enforcement, node-reference response body after `emailSend`, no embedded credentials, compose wiring, local/QA/PROD compose syntax.
 - **Pending external activation:** importing and activating the workflow in a live n8n instance, binding a real SMTP credential/account, setting real secrets in QA/PROD `/opt/espacio/.env`, and receiving a live backend/Stripe webhook event (depends on `GPWP-182` and real credentials). No live n8n/SMTP smoke test was executed in the build environment because the Docker daemon is unavailable and no real credentials were provided.

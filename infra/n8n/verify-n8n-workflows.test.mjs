@@ -4,12 +4,14 @@ import path from "node:path";
 import {
   EVENT_FIXTURES,
   NODE_TYPES,
+  WORKFLOW_NODES,
   WORKFLOW_RELATIVE_PATH,
   executeCodeNode,
   formatContractReport,
   loadFixturePayload,
   readJson,
   simulateWebhookEvent,
+  simulateWebhookRequest,
   validateEventPayload,
   validateWorkflowStructure,
   verifyWorkflowContract,
@@ -20,6 +22,10 @@ const workflow = readJson(path.join(repoRoot, WORKFLOW_RELATIVE_PATH));
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function findNode(targetWorkflow, name) {
+  return targetWorkflow.nodes.find((node) => node.name === name);
 }
 
 test("repository n8n workflow contract passes all checks", () => {
@@ -34,10 +40,11 @@ test("repository n8n workflow contract passes all checks", () => {
   assert.ok(ids.includes("fixture-prod-visit-confirmed"));
   assert.ok(ids.includes("fixture-prod-payment-confirmed"));
   assert.ok(ids.includes("security-unauthorized-secret"));
+  assert.ok(ids.includes("validation-payment-amount-strict"));
   assert.ok(ids.includes("compose-wiring"));
 });
 
-test("workflow structure requires all four nodes and the webhook -> code -> email -> respond chain", () => {
+test("workflow structure enforces the 401/400/200 branches and node-reference response", () => {
   assert.deepEqual(validateWorkflowStructure(workflow), []);
 
   const activeWorkflow = clone(workflow);
@@ -49,10 +56,31 @@ test("workflow structure requires all four nodes and the webhook -> code -> emai
   assert.ok(validateWorkflowStructure(missingEmail).some((issue) => issue.includes("emailSend")));
 
   const brokenConnection = clone(workflow);
-  const codeNode = workflow.nodes.find((node) => node.type === NODE_TYPES.code);
-  brokenConnection.connections[codeNode.name].main[0][0].node = "NonExistentNode";
+  brokenConnection.connections[WORKFLOW_NODES.code].main[0][0].node = "NonExistentNode";
   assert.ok(
     validateWorkflowStructure(brokenConnection).some((issue) => issue.includes("must target"))
+  );
+
+  const acceptedReadsJson = clone(workflow);
+  findNode(acceptedReadsJson, WORKFLOW_NODES.respondAccepted).parameters.responseBody =
+    "={{ { accepted: true, eventId: $json.eventId } }}";
+  assert.ok(
+    validateWorkflowStructure(acceptedReadsJson).some((issue) => issue.includes("must not include $json"))
+  );
+
+  const wrongUnauthorizedCode = clone(workflow);
+  findNode(wrongUnauthorizedCode, WORKFLOW_NODES.respondUnauthorized).parameters.options.responseCode = 500;
+  assert.ok(
+    validateWorkflowStructure(wrongUnauthorizedCode).some((issue) =>
+      issue.includes("Respond Unauthorized")
+    )
+  );
+
+  const wrongBadRequestBranch = clone(workflow);
+  wrongBadRequestBranch.connections[WORKFLOW_NODES.validIf].main[1][0].node =
+    WORKFLOW_NODES.respondAccepted;
+  assert.ok(
+    validateWorkflowStructure(wrongBadRequestBranch).some((issue) => issue.includes("must target"))
   );
 });
 
@@ -77,7 +105,17 @@ test("QA and PROD visit/payment fixtures are valid and produce expected notifica
     assert.equal(payload.environment, fixture.environment);
     assert.equal(payload.eventType, fixture.eventType);
 
-    const result = simulateWebhookEvent(workflow, payload);
+    const request = simulateWebhookRequest(workflow, payload);
+    assert.equal(request.statusCode, 200);
+    assert.equal(request.emailSent, true);
+    assert.equal(request.body.accepted, true);
+    assert.equal(request.body.eventId, payload.eventId);
+    assert.equal(request.body.eventType, payload.eventType);
+    assert.equal(request.body.environment, fixture.environment);
+    assert.equal(request.body.channel, "email");
+    assert.doesNotMatch(JSON.stringify(request.body), new RegExp(payload.recipient.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+    const result = request.codeResult;
     assert.equal(result.eventId, payload.eventId);
     assert.equal(result.eventType, payload.eventType);
     assert.equal(result.environment, fixture.environment);
@@ -97,41 +135,52 @@ test("QA and PROD visit/payment fixtures are valid and produce expected notifica
   }
 });
 
-test("code node accepts direct event body and rejects invalid requests", () => {
+test("code node accepts direct event body and returns structured errors instead of throwing", () => {
   const directPayload = loadFixturePayload(repoRoot, "prod-visit-confirmed.json");
   const directResult = executeCodeNode(
     workflow,
     { headers: { "X-Webhook-Secret": "direct-secret" }, ...directPayload },
     { N8N_WEBHOOK_SHARED_SECRET: "direct-secret" }
   );
+  assert.equal(directResult.authorized, true);
+  assert.equal(directResult.valid, true);
+  assert.equal(directResult.statusCode, 200);
   assert.equal(directResult.environment, "prod");
   assert.match(directResult.notification.subject, /^\[ESPACIO\]/);
 
-  assert.throws(
-    () =>
-      simulateWebhookEvent(workflow, directPayload, {
-        configuredSecret: "server-secret",
-        secret: "wrong-secret",
-      }),
-    /Unauthorized webhook/
-  );
-  assert.throws(
-    () => simulateWebhookEvent(workflow, { ...directPayload, recipient: "bad-email" }),
-    /Invalid recipient email/
-  );
-  assert.throws(
-    () => simulateWebhookEvent(workflow, { ...directPayload, eventType: "visit.cancelled" }),
-    /Unsupported eventType/
-  );
+  const unauthorized = simulateWebhookRequest(workflow, directPayload, {
+    configuredSecret: "server-secret",
+    secret: "wrong-secret",
+  });
+  assert.equal(unauthorized.statusCode, 401);
+  assert.equal(unauthorized.emailSent, false);
+  assert.match(unauthorized.body.error, /Unauthorized webhook/);
+
+  const invalidEmail = simulateWebhookRequest(workflow, { ...directPayload, recipient: "bad-email" });
+  assert.equal(invalidEmail.statusCode, 400);
+  assert.equal(invalidEmail.emailSent, false);
+  assert.match(invalidEmail.body.error, /Invalid recipient email/);
+
+  const unsupportedEvent = simulateWebhookRequest(workflow, {
+    ...directPayload,
+    eventType: "visit.cancelled",
+  });
+  assert.equal(unsupportedEvent.statusCode, 400);
+  assert.equal(unsupportedEvent.emailSent, false);
+  assert.match(unsupportedEvent.body.error, /Unsupported eventType/);
+
   const payment = loadFixturePayload(repoRoot, "qa-payment-confirmed.json");
-  assert.throws(
-    () => simulateWebhookEvent(workflow, { ...payment, amount: undefined }),
-    /numeric non-negative amount/
-  );
-  assert.throws(
-    () => simulateWebhookEvent(workflow, { ...payment, currency: "US" }),
-    /3-letter ISO currency/
-  );
+  for (const amount of [undefined, null, "", "   ", false, true, "100", -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const result = simulateWebhookRequest(workflow, { ...payment, amount });
+    assert.equal(result.statusCode, 400, `amount=${JSON.stringify(amount)} should be rejected`);
+    assert.equal(result.emailSent, false);
+    assert.match(result.body.error, /numeric non-negative amount/);
+  }
+
+  const badCurrency = simulateWebhookRequest(workflow, { ...payment, currency: "US" });
+  assert.equal(badCurrency.statusCode, 400);
+  assert.equal(badCurrency.emailSent, false);
+  assert.match(badCurrency.body.error, /3-letter uppercase ISO currency code/);
 });
 
 test("formatContractReport prints PASS summary", () => {
