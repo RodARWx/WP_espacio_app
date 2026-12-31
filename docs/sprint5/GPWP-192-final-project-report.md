@@ -1,15 +1,15 @@
 # GPWP-192 - Final Project Report (Sprint 5 Draft)
 
 **Project:** ESPACIO (RodARWx/WP_espacio_app)  
-**Date (UTC):** 2026-12-29  
+**Date (UTC):** 2026-12-30  
 **Author:** igabrielrm (OpenCode agent)  
-**Status:** Sprint 5 consolidated draft (UTF-8). Live QA/PROD evidence pending (AWS Academy lab off). PR #95 open at time of update.
+**Status:** Sprint 5 consolidated draft (UTF-8). Live QA/PROD evidence pending (AWS Academy lab off). PR #95 merged (2026-12-30); PR #97 open for review.
 
 ## 1. Objective
 Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evidence, QA/debug status, and the 26 Mandatory + 1 Optional requirement traceability matrix, and provide a final project report for defense.
 
 ## 2. Scope
-- Frontend: aaapps/shell, aaapps/mf-catalog, aaapps/public-qr (UX polish + functional flow).
+- Frontend: apps/shell, apps/mf-catalog, apps/public-qr (UX polish + functional flow).
 - QA/debug: SMK-10..SMK-15 static/contract evidence and manual debug checklist (GPWP-191/198).
 - Backend/contracts touched in Sprint 5 context: public catalog/QR endpoint, CORS headers, scheduling created_at fix (GPWP-181/#90), wrappers (GPWP-189).
 - Documentation/reporting: this report + SMK evidence (docs/sprint5/GPWP-191-198-smoke-debug-matrix.md).
@@ -32,11 +32,12 @@ Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evi
 | PR #92 (GPWP-191/198) merged | SMK matrix + manual debug checklist + static checks | MERGED (2026-12-30) |
 | PR #93 (GPWP-192) merged | Final Project Report draft (this document base) | MERGED (2026-12-30) |
 | PR #94 (GPWP-190) merged | Playwright E2E stabilization in CI/CD | MERGED (2026-12-30) |
-| PR #95 (GPWP-190) | E2E selector update for Sign In label | **OPEN** (no merge at time of report) |
-| PR #85 (GPWP-177) | Unified MFE views/design system | **OPEN / BLOCKED** (SOLID gate stale failure 4/5 + overlap/conflict with #88) |
+| PR #95 (GPWP-190) merged | E2E selector update for Sign In label | MERGED (2026-12-30) |
+| PR #96 (GPWP-197) merged | Manual browser and wrapper debug evidence | MERGED (2026-12-30) |
+| PR #85 (GPWP-177) | Unified MFE views/design system | CLOSED / NOT MERGED (SOLID gate stale failure 4/5 + overlap/conflict with #88) |
 
 ### 4.1 Astro public-qr finding (real)
-- aaapps/public-qr uses **Astro 5** with output: "static" (aaapps/public-qr/astro.config.mjs).
+- apps/public-qr uses **Astro 5** with output: "static" (apps/public-qr/astro.config.mjs).
 - Routes: / directory and /p/index.astro detail page (query-param based ?code=); index script redirects /p/<code> to /p/?code=<code> for S3 error-document fallback.
 - Data flow: client-side fetch to GET /api/v1/public/properties (directory) and .../api/v1/public/properties/{code} (detail) via HttpQrListingRepository.
 - QR dynamic support: works for newly created properties **without rebuild** (runtime fetch), provided QR points to deployed public-qr host /p/<code> or /p/?code=<code> and backend has the property.
@@ -44,12 +45,12 @@ Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evi
 - Build evidence: corepack pnpm --filter @espacio/public-qr build PASS (static, 2 pages, client JS chunk ~7.26 kB gzip 2.96 kB). Not zero-JS (small hydration script), but lightweight.
 
 ### 4.2 Keycloak finding (real)
-- Keycloak/OIDC **exists in code/config**: aaapps/shell/src/auth/keycloakOidc.ts (PKCE), AuthSessionBar, useShellStore, envs in aaapps/shell/.env.example (auth-qa.espacio.app, realm espacio-qa, client espacio-web-qa), infra/keycloak/espacio-qa-realm.json + docker-compose.
+- Keycloak/OIDC **exists in code/config**: apps/shell/src/auth/keycloakOidc.ts (PKCE), AuthSessionBar, useShellStore, envs in apps/shell/.env.example (auth-qa.espacio.app, realm espacio-qa, client espacio-web-qa), infra/keycloak/espacio-qa-realm.json + docker-compose.
 - Live QA/PROD Keycloak/HTTPS **not validated** in this run (AWS off; GPWP-184/196 open). Do not claim production OIDC is fully operational.
 
 ## 5. Requirements (26 Mandatory + 1 Optional) - Traceability Matrix
 
-**Official source:** Confluence `02. Business Requirements & Discovery (BA)` (GPWP space), Section 4 "Proposal Feedback & Practical Requirements Gap Matrix" + Section 5 "QA & PROD Environment Acceptance Checklist" (26 Mandatory + 1 Optional). Cross-checked with local draft `docs/sprint5/GPWP-192-confluence-ready.md` and `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md`.
+**Official source:** Confluence `02. Business Requirements & Discovery (BA)` (GPWP space), Section 4 "Proposal Feedback & Practical Requirements Gap Matrix" + Section 5 "QA & PROD Environment Acceptance Checklist" (26 Mandatory + 1 Optional). Cross-checked with `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md`.
 
 Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemented/partially evidenced but missing live QA/PROD proof. **PENDING (AWS lab off)** = requires live QA/PROD runtime evidence. **NOT EVIDENCED** = no real implementation proof found in this audit.
 
@@ -62,7 +63,7 @@ Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemen
 | 5 | M | Cloudflare + Keycloak + strict CORS policy | Keycloak OIDC PKCE code/config in shell; CORS headers/config in backend/gateway; Cloudflare docs/config present. | PARTIAL | Code/config present; HTTPS/Cloudflare/Keycloak live QA/PROD pending (GPWP-184/196). |
 | 6 | M | AWS + PaaS (Strapi/Contentful/Supabase) | AWS deploy workflows/infra docs/S3+ALB references exist. | PARTIAL | AWS artifacts exist; no PaaS (Strapi/Contentful/Supabase) integration evidence found. QA/PROD live check blocked (AWS off). |
 | 7 | M | Stripe / PayPal payment gateway | No Stripe/PayPal runtime flow evidenced in audited code paths. | NOT EVIDENCED | No real gateway implementation proof. |
-| 8 | M | Unit, Functional, E2E & Load Testing (FE & BE) in GitHub Actions | CI: Lint/Build, SOLID gate, Unit Tests, Docker build, OWASP repo scan; Playwright E2E stabilization PR #94 merged (#95 open). | PARTIAL | Unit/functional/E2E scaffolding present; full 4-gate + load tests not fully evidenced. |
+| 8 | M | Unit, Functional, E2E & Load Testing (FE & BE) in GitHub Actions | CI: Lint/Build, SOLID gate, Unit Tests, Docker build, OWASP repo scan; Playwright E2E stabilization PR #94 merged, login selector update PR #95 merged (2026-12-30). | PARTIAL | Unit/functional/E2E scaffolding present; full 4-gate + load tests not fully evidenced. |
 | 9 | M | Docker + DockerHub registry (QA & PROD) | Dockerfiles/compose + CI docker build verification + CD workflows. | PARTIAL | Docker build evidence present; live QA/PROD image promotion/runtime not revalidated. |
 | 10 | M | Design Principles (>=4: SOLID, DRY, KISS, GRASP) & Architectures mapping | SOLID checklist/gate in PRs/CI; hexagonal/MVVM structure in code. | PARTIAL | SOLID evidenced; explicit DRY/KISS/GRASP defense mapping not consolidated. |
 | 11 | M | DBs >=4 incl. 1 Cache + 1 Document | MySQL (Flyway/JPA), MongoDB (audit), Redis (lock) evidenced. 4th vector DB not evidenced in runtime. | PARTIAL | 3 DBs evidenced; 4th vector DB runtime evidence missing. |
@@ -83,10 +84,12 @@ Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemen
 | 26 | M | Implement OWASP Top 10 controls | OWASP repo scan workflow/gate in CI; security headers/CORS/JWT controls in code. | PARTIAL | Baseline controls/scans evidenced; full OWASP Top 10 verification report pending. |
 | Opt 1 | O | SSR, SSG, ISR & CSR (Next.js) | Astro static output exists for public QR; no Next.js 4-mode implementation proof. | NOT EVIDENCED / PARTIAL (static only) | Only static Astro output evidenced. |
 
+**Re-sync note:** Matrix rows #8 (CI/CD testing pipeline), #16 (Monitoring & Alerting: Sentry.io + Site24x7) and #20 (n8n automation) will be re-synced when PRs #99–#101 are merged. PRs #99–#101 are currently OPEN, so those rows are not marked as merged in this report.
+
 ## 6. Documentation
 - Sprint 5 docs: docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md, docs/sprint5/S5-SM-03-final-demo-script-and-deck.md (PR #87 merged).
 - QA evidence: docs/sprint5/GPWP-191-198-smoke-debug-matrix.md (PR #92).
-- This report: docs/sprint5/GPWP-192-final-project-report.md (draft fallback because Confluence MCP read was empty).
+- This report: docs/sprint5/GPWP-192-final-project-report.md (published in Confluence: https://sistemas-uce.atlassian.net/wiki/spaces/GPWP/pages/27983876/Final+Project+Report+Sprint+5+GPWP-192).
 - Existing refs: docs/sprint3/BA-12-qa-prod-smoke-test.md, docs/sprint4/environments-and-ports.md, OpenAPI/Postman.
 
 ## 7. Postman / OpenAPI
@@ -108,7 +111,6 @@ Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemen
 - Recommendation (from PR #90 review): move persistence integration tests from InMemory adapters to **Testcontainers** or real DB service containers in CI (MySQL/MongoDB/Redis) for scheduling/catalog flows. Keep InMemory for unit tests only. Track as DevOps follow-up (Rodrigo/Sebastián).
 
 ## 11. Pending manual actions (owner)
-1. Turn on AWS Academy Lab and re-run SMK-10..15 live (QA/PROD) with screenshots.
-2. Provide/confirm official 26+1 requirements list from Confluence BA page and complete matrix.
-3. Confirm Keycloak QA/PROD URLs and test users (set passwords in Keycloak admin; do not store in repo).
-4. Review/merge PR #91 and PR #92 after CI/review.
+1. Turn on AWS Academy Lab and re-run SMK-10..15 live (QA/PROD) with screenshots (GPWP-191/GPWP-198 — PENDING, AWS lab off); confirm Keycloak QA/PROD URLs and test users (set passwords in Keycloak admin; do not store in repo).
+2. Approve/merge PR #97 after CI/review.
+3. Re-sync this report and matrix rows #8, #16 and #20 when PRs #99–#101 are merged.
