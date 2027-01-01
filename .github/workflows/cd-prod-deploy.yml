@@ -88,6 +88,9 @@ jobs:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           VITE_API_GATEWAY_URL: ${{ vars.PROD_API_GATEWAY_URL || secrets.PROD_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com' }}
+          VITE_KEYCLOAK_URL: ${{ vars.PROD_KEYCLOAK_URL || secrets.PROD_KEYCLOAK_URL || 'https://auth.espacio.app' }}
+          VITE_KEYCLOAK_REALM: ${{ vars.PROD_KEYCLOAK_REALM || secrets.PROD_KEYCLOAK_REALM || 'espacio' }}
+          VITE_KEYCLOAK_CLIENT_ID: ${{ vars.PROD_KEYCLOAK_CLIENT_ID || secrets.PROD_KEYCLOAK_CLIENT_ID || 'espacio-web' }}
           PUBLIC_API_GATEWAY_URL: ${{ vars.PROD_API_GATEWAY_URL || secrets.PROD_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com' }}
           VITE_APP_ENV: prod
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
