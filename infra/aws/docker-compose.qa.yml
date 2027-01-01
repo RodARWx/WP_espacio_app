@@ -1,3 +1,37 @@
+x-qa-backend-common: &qa-backend-common
+  image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:qa-latest
+  restart: unless-stopped
+  expose:
+    - "8080"
+  environment:
+    SPRING_PROFILES_ACTIVE: qa
+    SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
+    SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+    SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+    SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
+    SPRING_DATA_REDIS_HOST: redis
+    SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
+    KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-https://auth-qa.espacio.app/realms/espacio-qa/protocol/openid-connect/certs}
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-qa}
+    SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-1.0}
+    SENTRY_RELEASE: ${SENTRY_RELEASE:-espacio-backend-qa}
+  depends_on:
+    mysql:
+      condition: service_healthy
+    mongodb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    keycloak:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 30s
+
 services:
   mysql:
     image: mysql:8.4
@@ -91,30 +125,32 @@ services:
       timeout: 5s
       retries: 12
 
-  backend:
-    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:qa-latest
-    container_name: espacio-qa-backend
+  backend-1:
+    <<: *qa-backend-common
+    container_name: espacio-qa-backend-1
+
+  backend-2:
+    <<: *qa-backend-common
+    container_name: espacio-qa-backend-2
+
+  backend-lb:
+    image: nginx:1.27.5-alpine
+    container_name: espacio-qa-backend-lb
     restart: unless-stopped
+    volumes:
+      - ./nginx-ha-lb.conf:/etc/nginx/conf.d/default.conf:ro
     ports:
-      - "8080:8080"
-    environment:
-      SPRING_PROFILES_ACTIVE: qa
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=admin
-      SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-https://auth-qa.espacio.app/realms/espacio-qa/protocol/openid-connect/certs}
+      - "8080:80"
     depends_on:
-      mysql:
-        condition: service_healthy
-      mongodb:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      keycloak:
-        condition: service_healthy
+      backend-1:
+        condition: service_started
+      backend-2:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   shell:
     image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-shell:qa-latest

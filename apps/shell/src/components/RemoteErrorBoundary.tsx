@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { ESPACIO_THEME_TOKENS } from "@espacio/ui";
+import { captureRemoteError } from "../observability/sentry";
 
 interface RemoteErrorBoundaryProps {
   remoteName: string;
@@ -32,8 +33,8 @@ export class RemoteErrorBoundary extends Component<
     };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Sentry instrumentation hooks in here in production.
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    captureRemoteError(error, info, this.props.remoteName);
   }
 
   private handleRetry = () => {

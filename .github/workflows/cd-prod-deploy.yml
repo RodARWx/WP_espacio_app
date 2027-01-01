@@ -92,6 +92,9 @@ jobs:
           VITE_KEYCLOAK_REALM: ${{ vars.PROD_KEYCLOAK_REALM || secrets.PROD_KEYCLOAK_REALM || 'espacio' }}
           VITE_KEYCLOAK_CLIENT_ID: ${{ vars.PROD_KEYCLOAK_CLIENT_ID || secrets.PROD_KEYCLOAK_CLIENT_ID || 'espacio-web' }}
           PUBLIC_API_GATEWAY_URL: ${{ vars.PROD_API_GATEWAY_URL || secrets.PROD_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com' }}
+          VITE_APP_ENV: prod
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: espacio-shell-prod@${{ github.sha }}
         run: |
           VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build
           VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build
@@ -143,7 +146,7 @@ jobs:
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
             HEALTHY=0
             for attempt in \$(seq 1 24); do
-              if curl -sf http://127.0.0.1:8080/actuator/health >/dev/null && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
+              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
                 echo "Healthchecks passed on attempt \$attempt/24"
                 HEALTHY=1
                 break
@@ -156,4 +159,5 @@ jobs:
               docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
               exit 1
             fi
+            bash infra/aws/scripts/verify-ha-replicas.sh infra/aws/docker-compose.prod.yml
           EOF

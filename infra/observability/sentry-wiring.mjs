@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Sample-rate policy per deployment environment (1.0 in QA per GPWP-93 / Req #16).
@@ -148,7 +149,9 @@ export async function verifyContract() {
   console.log("[PASS] Sentry QA contract verified: DSN parser, tracesSampleRate=1.0 (QA) / 0.2 (PROD), and envelope dispatch.");
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = new Set(process.argv.slice(2));
   if (args.has("--send-test")) {

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "defaults": {
+    "checkFrequencyMinutes": 5,
+    "timeoutSeconds": 30,
+    "method": "GET",
+    "expectedStatusCodes": [200]
+  },
+  "monitors": [
+    {
+      "id": "prod-shell",
+      "displayName": "ESPACIO PROD - Shell",
+      "environment": "prod",
+      "urlTemplate": "${PROD_SHELL_URL}",
+      "defaultUrl": "https://espacio.app"
+    },
+    {
+      "id": "prod-api-health",
+      "displayName": "ESPACIO PROD - API Health",
+      "environment": "prod",
+      "urlTemplate": "${PROD_API_HEALTH_URL}",
+      "defaultUrl": "https://api.espacio.app/actuator/health",
+      "responseKeyword": "\"status\":\"UP\""
+    },
+    {
+      "id": "prod-api-public-catalog",
+      "displayName": "ESPACIO PROD - Public Catalog API",
+      "environment": "prod",
+      "urlTemplate": "${PROD_API_CATALOG_URL}",
+      "defaultUrl": "https://api.espacio.app/api/v1/public/properties"
+    },
+    {
+      "id": "prod-keycloak-oidc",
+      "displayName": "ESPACIO PROD - Keycloak OIDC Discovery",
+      "environment": "prod",
+      "urlTemplate": "${PROD_AUTH_DISCOVERY_URL}",
+      "defaultUrl": "https://auth.espacio.app/realms/espacio/.well-known/openid-configuration"
+    },
+    {
+      "id": "qa-shell",
+      "displayName": "ESPACIO QA - Shell",
+      "environment": "qa",
+      "urlTemplate": "${QA_SHELL_URL}",
+      "defaultUrl": "https://qa.espacio.app"
+    },
+    {
+      "id": "qa-api-health",
+      "displayName": "ESPACIO QA - API Health",
+      "environment": "qa",
+      "urlTemplate": "${QA_API_HEALTH_URL}",
+      "defaultUrl": "https://api.qa.espacio.app/actuator/health",
+      "responseKeyword": "\"status\":\"UP\""
+    }
+  ]
+}
