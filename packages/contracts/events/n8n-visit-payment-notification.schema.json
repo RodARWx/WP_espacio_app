@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://espacio.app/contracts/events/n8n-visit-payment-notification.schema.json",
+  "title": "ESPACIO n8n Visit/Payment Notification Event",
+  "description": "Normalized webhook event accepted by the n8n workflow infra/n8n/workflows/espacio-visit-payment-notifications.json. Sent by the backend outbox/webhook adapter or a Stripe webhook relay after signature verification.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "visitId",
+    "propertyId",
+    "recipient",
+    "environment",
+    "occurredAt"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique event identifier for idempotency and audit correlation."
+    },
+    "eventType": {
+      "type": "string",
+      "enum": ["visit.confirmed", "payment.confirmed"]
+    },
+    "visitId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "propertyId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recipient": {
+      "type": "string",
+      "format": "email",
+      "description": "Notification recipient email address."
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["local", "qa", "prod"]
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Required for payment.confirmed events."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 currency code, required for payment.confirmed events."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "payment.confirmed"
+          }
+        }
+      },
+      "then": {
+        "required": ["amount", "currency"]
+      }
+    }
+  ]
+}

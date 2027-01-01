@@ -66,6 +66,13 @@ SENTRY_DSN="https://<public-key>@<ingest-host>/<project-id>" \
   node infra/observability/sentry-wiring.mjs --send-test
 ```
 
+## 4.1 Implemented Runtime Wiring (`GPWP-185`)
+
+- **Backend:** `apps/backend/infrastructure/pom.xml` includes `io.sentry:sentry-spring-boot-starter-jakarta`; `application-qa.yml` and `application-prod.yml` configure `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` (QA `1.0`, PROD `0.2`), `send-default-pii: false`, and uncaught exception handling. `infra/aws/docker-compose.{qa,prod}.yml` inject these env vars into both `backend-1` and `backend-2` replicas.
+- **Frontend:** `apps/shell/src/observability/sentry.ts` builds config from `VITE_SENTRY_DSN`, `VITE_APP_ENV`, `VITE_SENTRY_RELEASE`; `bootstrap.tsx` initializes it and `RemoteErrorBoundary` captures remote errors with `remote` tag + component stack. `cd-qa-deploy.yml` / `cd-prod-deploy.yml` inject the build-time env (secrets/vars, never committed). On `@sentry/react` v11, `sendDefaultPii: false` is enforced through `dataCollection` flags (`userInfo`, `cookies`, `urlQueryParams`, `httpHeaders`, `httpBodies`, and `stackFrameVariables` disabled).
+- **Tests:** `apps/shell/tests/sentryWiring.test.ts` and `infra/ops/ha-config.test.mjs` verify no-DSN safety, sample rates, PII disabled, and wiring.
+- **Pending external:** real `SENTRY_DSN` / `VITE_SENTRY_DSN` secrets and live dashboard verification.
+
 ## 5. SOLID Justification (PR Checklist)
 
 - **SRP:** `sentry-wiring.mjs` separates DSN parsing (`parseSentryDsn`), environment config building (`buildSentryConfig`), envelope formatting (`buildErrorEnvelope`), and HTTP dispatch (`sendTestErrorEvent`).

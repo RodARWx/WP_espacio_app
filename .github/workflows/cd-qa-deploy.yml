@@ -97,7 +97,13 @@ jobs:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
           VITE_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
+          VITE_KEYCLOAK_URL: ${{ vars.QA_KEYCLOAK_URL || secrets.QA_KEYCLOAK_URL || 'https://auth-qa.espacio.app' }}
+          VITE_KEYCLOAK_REALM: ${{ vars.QA_KEYCLOAK_REALM || secrets.QA_KEYCLOAK_REALM || 'espacio-qa' }}
+          VITE_KEYCLOAK_CLIENT_ID: ${{ vars.QA_KEYCLOAK_CLIENT_ID || secrets.QA_KEYCLOAK_CLIENT_ID || 'espacio-web-qa' }}
           PUBLIC_API_GATEWAY_URL: ${{ vars.QA_API_GATEWAY_URL || secrets.QA_API_GATEWAY_URL || 'http://espacio-alb-qa-1139937850.us-east-1.elb.amazonaws.com:8080' }}
+          VITE_APP_ENV: qa
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: espacio-shell-qa@${{ github.sha }}
         run: |
           VITE_MF_CATALOG_BASE=/mf-catalog/ pnpm --filter @espacio/mf-catalog build
           VITE_MF_CATALOG_URL=/mf-catalog/remoteEntry.js pnpm --filter shell build
@@ -173,4 +179,5 @@ jobs:
               docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
               exit 1
             fi
+            bash infra/aws/scripts/verify-ha-replicas.sh infra/aws/docker-compose.qa.yml
           EOF

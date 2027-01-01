@@ -15,6 +15,7 @@ Before opening or merging the release PR from `qa` into `main`:
    - Keycloak OIDC realm (`espacio-realm`) JWKS and PKCE redirect URIs.
    - MySQL 8.4 (Flyway `V*` migrations verified), MongoDB 7 (`2dsphere` + TTL indexes), Redis 7 (`SET NX EX 600` lock), and Qdrant.
    - Stripe webhook signing secret (`Stripe-Signature`) and Sentry (`SENTRY_DSN`, `environment=prod`, `send-default-pii=false`).
+   - n8n notification workflow (`GPWP-187`): `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SHARED_SECRET`, and `N8N_NOTIFICATION_FROM_EMAIL` present in `/opt/espacio/.env` if the optional `n8n` compose profile is enabled, with the workflow imported and activated in n8n (see `infra/n8n/README.md`).
 4. Verify no unapproved `Dockerfile` or infrastructure changes are included outside the reviewed scope.
 
 ### 1.2 Dual PR Gate

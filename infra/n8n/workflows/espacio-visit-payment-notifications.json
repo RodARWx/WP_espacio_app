@@ -1,0 +1,249 @@
+{
+  "id": "espacioVisitPay1",
+  "name": "ESPACIO - Visit and Payment Confirmation Notifications",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "espacio-visit-payment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e01",
+      "name": "Webhook - Visit or Payment Event",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 2,
+      "webhookId": "d0e1f2a3-b4c5-4d6e-8f90-1234567890ab"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const input = $json ?? {};\nconst body = input.body && typeof input.body === \"object\" ? input.body : input;\nconst headers = input.headers && typeof input.headers === \"object\" ? input.headers : {};\n\nconst secretKey = Object.keys(headers).find((key) => key.toLowerCase() === \"x-webhook-secret\");\nconst providedSecret = secretKey ? String(headers[secretKey]) : \"\";\nconst expectedSecret = $env.N8N_WEBHOOK_SHARED_SECRET || \"\";\n\nfunction constantTimeEqual(left, right) {\n  if (typeof right !== \"string\" || right.length === 0) return false;\n  let diff = left.length ^ right.length;\n  const maxLength = Math.max(left.length, right.length);\n  for (let index = 0; index < maxLength; index += 1) {\n    diff |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);\n  }\n  return diff === 0;\n}\n\nif (!expectedSecret.trim() || !constantTimeEqual(providedSecret, expectedSecret)) {\n  return {\n    json: {\n      authorized: false,\n      valid: false,\n      statusCode: 401,\n      error: \"Unauthorized webhook: invalid or missing x-webhook-secret header\",\n    },\n  };\n}\n\nconst failValidation = (message) => ({\n  json: {\n    authorized: true,\n    valid: false,\n    statusCode: 400,\n    error: message,\n  },\n});\n\nconst allowedTypes = [\"visit.confirmed\", \"payment.confirmed\"];\nconst eventType = typeof body.eventType === \"string\" ? body.eventType.trim() : \"\";\nif (!allowedTypes.includes(eventType)) {\n  return failValidation(`Unsupported eventType '${eventType}'. Expected one of: ${allowedTypes.join(\", \")}`);\n}\n\nconst eventId = typeof body.eventId === \"string\" ? body.eventId.trim() : \"\";\nconst visitId = typeof body.visitId === \"string\" ? body.visitId.trim() : \"\";\nconst propertyId = typeof body.propertyId === \"string\" ? body.propertyId.trim() : \"\";\nconst recipient = typeof body.recipient === \"string\" ? body.recipient.trim() : \"\";\nconst environment = typeof body.environment === \"string\" ? body.environment.trim() : \"\";\nconst occurredAt = typeof body.occurredAt === \"string\" ? body.occurredAt.trim() : \"\";\n\nif (!eventId || !visitId || !propertyId || !recipient || !environment || !occurredAt) {\n  return failValidation(\"Missing required fields: eventId, eventType, visitId, propertyId, recipient, environment, occurredAt\");\n}\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) {\n  return failValidation(`Invalid recipient email: ${recipient}`);\n}\nif (![\"local\", \"qa\", \"prod\"].includes(environment)) {\n  return failValidation(`Unsupported environment: ${environment}`);\n}\nif (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(occurredAt) || Number.isNaN(Date.parse(occurredAt))) {\n  return failValidation(`Invalid occurredAt timestamp: ${occurredAt}`);\n}\nif ([eventId, visitId, propertyId, occurredAt].some((value) => /[\\r\\n]/.test(value))) {\n  return failValidation(\"Event fields must not contain CR/LF characters\");\n}\n\nconst isPayment = eventType === \"payment.confirmed\";\nlet paymentLine = \"\";\nif (isPayment) {\n  if (typeof body.amount !== \"number\" || !Number.isFinite(body.amount) || body.amount < 0) {\n    return failValidation(\"payment.confirmed events require a numeric non-negative amount\");\n  }\n  if (typeof body.currency !== \"string\" || !/^[A-Z]{3}$/.test(body.currency)) {\n    return failValidation(\"payment.confirmed events require a 3-letter uppercase ISO currency code\");\n  }\n  paymentLine = `Monto: ${body.amount.toFixed(2)} ${body.currency}`;\n}\n\nconst envLabel = environment === \"prod\" ? \"ESPACIO\" : `ESPACIO ${environment.toUpperCase()}`;\nconst subject = isPayment\n  ? `[${envLabel}] Pago confirmado - Visita ${visitId}`\n  : `[${envLabel}] Visita confirmada - ${visitId}`;\n\nconst lines = [\n  \"Hola,\",\n  \"\",\n  isPayment ? \"Confirmamos el pago de tu visita.\" : \"Tu visita ha sido confirmada.\",\n  \"\",\n  `Visita: ${visitId}`,\n  `Propiedad: ${propertyId}`,\n  `Evento: ${eventType}`,\n  `Ambiente: ${environment}`,\n  `Fecha del evento: ${occurredAt}`,\n];\nif (paymentLine) lines.push(paymentLine);\nlines.push(\"\", \"ESPACIO - Plataforma de evaluacion espacial y visitas verificadas\");\n\nreturn {\n  json: {\n    authorized: true,\n    valid: true,\n    statusCode: 200,\n    eventId,\n    eventType,\n    environment,\n    occurredAt,\n    visitId,\n    propertyId,\n    notification: {\n      channel: \"email\",\n      to: recipient,\n      subject,\n      text: lines.join(\"\\n\"),\n    },\n  },\n};\n"
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e02",
+      "name": "Validate Event and Build Notification",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        260,
+        0
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f1c1a10-1f5e-4c5a-9d2b-1a2b3c4d5e11",
+              "leftValue": "={{ $json.authorized }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e03",
+      "name": "Is Authorized?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        520,
+        0
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6f1c1a10-1f5e-4c5a-9d2b-1a2b3c4d5e12",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e04",
+      "name": "Is Valid Payload?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        780,
+        -120
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.N8N_NOTIFICATION_FROM_EMAIL }}",
+        "toEmail": "={{ $json.notification.to }}",
+        "subject": "={{ $json.notification.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.notification.text }}",
+        "options": {}
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e05",
+      "name": "Send Notification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [
+        1060,
+        -120
+      ],
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, eventId: $('Validate Event and Build Notification').item.json.eventId, eventType: $('Validate Event and Build Notification').item.json.eventType, environment: $('Validate Event and Build Notification').item.json.environment, channel: $('Validate Event and Build Notification').item.json.notification.channel } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e06",
+      "name": "Respond Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1340,
+        -120
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: false, error: $('Validate Event and Build Notification').item.json.error } }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e07",
+      "name": "Respond Unauthorized",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1060,
+        160
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: false, error: $('Validate Event and Build Notification').item.json.error } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "b9f0c6d2-6f4e-4d2a-9b7a-1a2b3c4d5e08",
+      "name": "Respond Bad Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "position": [
+        1060,
+        40
+      ],
+      "typeVersion": 1.1
+    }
+  ],
+  "connections": {
+    "Webhook - Visit or Payment Event": {
+      "main": [
+        [
+          {
+            "node": "Validate Event and Build Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event and Build Notification": {
+      "main": [
+        [
+          {
+            "node": "Is Authorized?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Authorized?": {
+      "main": [
+        [
+          {
+            "node": "Is Valid Payload?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Unauthorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid Payload?": {
+      "main": [
+        [
+          {
+            "node": "Send Notification Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Bad Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Notification Email": {
+      "main": [
+        [
+          {
+            "node": "Respond Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
