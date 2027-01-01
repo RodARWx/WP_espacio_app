@@ -80,7 +80,7 @@ Open `infra/docker/.env` and replace the `change_me_*` placeholders with your lo
 - **Redis 7.2:** `REDIS_PORT` (`6379`), `REDIS_PASSWORD`
 - **Qdrant:** `QDRANT_HTTP_PORT` (`6333`), `QDRANT_GRPC_PORT` (`6334`)
 - **Keycloak 26:** `KEYCLOAK_PORT` (`8443`), `KEYCLOAK_ADMIN` (`admin`), `KEYCLOAK_ADMIN_PASSWORD`
-- **n8n:** `N8N_PORT` (`5678`), `N8N_USER` (`admin`), `N8N_PASSWORD`, `N8N_ENCRYPTION_KEY`
+- **n8n (GPWP-187):** `N8N_PORT` (`5678`), `N8N_USER` (`admin`), `N8N_PASSWORD`, `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SHARED_SECRET`, `N8N_NOTIFICATION_FROM_EMAIL` (see [`infra/n8n/README.md`](../../infra/n8n/README.md))
 
 Open `apps/shell/.env` and confirm local URLs match your setup:
 - `VITE_API_GATEWAY_URL=http://localhost:8080`
@@ -111,10 +111,23 @@ docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local
 | Redis 7.2 | `espacio-redis` | `6379` | 10-min distributed TimeSlot locks |
 | Qdrant | `espacio-qdrant` | `6333` / `6334` | Vector store (optional RAG experiments) |
 | Keycloak 26 | `espacio-keycloak` | `8443` | OIDC / PKCE identity provider (`start-dev`) |
-| n8n | `espacio-n8n` | `5678` | Automation workflows |
+| n8n | `espacio-n8n` | `5678` | Automation workflows (GPWP-187 visit/payment notification webhook; import instructions in [`infra/n8n/README.md`](../../infra/n8n/README.md)) |
 | Nginx LB (`--profile lb`) | `espacio-nginx-lb` | `8090` (replicas `8081`, `8082`) | Local load balancer simulation |
 
 ---
+
+### Step 2b — *(Optional)* Import and Verify the n8n Workflow (GPWP-187)
+After the stack is running, import the visit/payment notification workflow and activate it in the n8n UI (bind the SMTP credential first):
+```bash
+docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local.yml exec n8n \
+  n8n import:workflow --input=/workflows/espacio-visit-payment-notifications.json
+```
+Verify the workflow contract and fixtures offline at any time:
+```bash
+node infra/n8n/verify-n8n-workflows.mjs --verify
+node --test infra/n8n/*.test.mjs
+```
+> Full webhook URL, headers, payload schema and smoke-test curl command: [`infra/n8n/README.md`](../../infra/n8n/README.md).
 
 ### Step 3 — Start the Spring Boot Backend (Terminal 1)
 `apps/backend` is a multi-module Maven reactor (`domain`, `application`, `scheduling-lock`, `infrastructure`), and the Spring Boot runnable app lives inside `infrastructure`. Therefore, run with `-pl infrastructure -am`:
@@ -206,13 +219,14 @@ Before opening a Pull Request, verify all checks pass locally:
 # 1. Lint, build, and unit tests across JS/TS workspaces
 pnpm turbo run lint build test
 
-# 2. Security guard unit tests (OWASP + SSRF)
-node --test infra/security/*.test.mjs
+# 2. Security, ops & n8n contract guard tests
+node --test infra/ops/*.test.mjs infra/security/*.test.mjs infra/n8n/*.test.mjs
+node infra/n8n/verify-n8n-workflows.mjs --verify
 
 # 3. Java 21 Maven unit, security & hexagonal architecture tests
 mvn -B test
 ```
-> **Expected result:** All Turborepo tasks succeed, `node --test` passes 9/9 assertions, and `mvn -B test` reports `BUILD SUCCESS`.
+> **Expected result:** All Turborepo tasks succeed, all Node test suites pass, the n8n workflow contract verifier prints `PASS`, and `mvn -B test` reports `BUILD SUCCESS`.
 
 ---
 
@@ -256,6 +270,7 @@ If you need to restart or inspect QA directly on the EC2 server:
    ```
 2. **Confirm `/opt/espacio/.env` has all required runtime variables:**
    `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DATABASE`, `REDIS_PASSWORD`, `SENTRY_DSN`, `KEYCLOAK_JWKS_URI`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD` (optional: `KEYCLOAK_DB_NAME`, `KEYCLOAK_DB_USER`, `KEYCLOAK_HOSTNAME`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE`).
+   If you enable the optional QA n8n profile (`--profile n8n`, see [`infra/n8n/README.md`](../../infra/n8n/README.md)), also set `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SHARED_SECRET`, and `N8N_NOTIFICATION_FROM_EMAIL` before starting `n8n`.
 3. **Pull latest `qa` code & restart the Docker stack:**
    ```bash
    cd /opt/espacio
@@ -333,3 +348,5 @@ If a production regression occurs, follow the `git revert` and hotfix procedure 
 | `pnpm --filter @espacio/shell` finds no package | Package name in `apps/shell/package.json` is `"shell"` | Use `pnpm --filter shell run dev -- --host 0.0.0.0`. |
 | GitHub Actions S3 step fails with `ExpiredToken` | AWS Academy temporary credentials expired | Rotate `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` in GitHub Secrets. |
 | `GET /v3/api-docs` returns `401` in PROD | Expected behavior (`swagger-public: false`) | Authenticate with a `ROLE_ADMIN` Keycloak JWT or use QA/Local for Swagger. |
+| n8n webhook returns `Unauthorized webhook` | Missing/invalid `x-webhook-secret` header or `N8N_WEBHOOK_SHARED_SECRET` not set in the n8n container | Set the secret in `.env`, restart n8n, and send the matching `x-webhook-secret` header (see `infra/n8n/README.md`). |
+| n8n Send Email node fails after import | No SMTP credential bound to the node, or `N8N_NOTIFICATION_FROM_EMAIL` is empty | Bind an SMTP credential in the n8n UI and set `N8N_NOTIFICATION_FROM_EMAIL` in `.env`. |

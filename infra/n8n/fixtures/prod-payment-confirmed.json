@@ -1,0 +1,11 @@
+{
+  "eventId": "evt_prod_payment_20261230_0002",
+  "eventType": "payment.confirmed",
+  "visitId": "66666666-6666-4666-8666-666666666666",
+  "propertyId": "55555555-5555-4555-8555-555555555555",
+  "recipient": "visitante.pago.prod@example.com",
+  "environment": "prod",
+  "occurredAt": "2026-12-30T16:05:00Z",
+  "amount": 200.5,
+  "currency": "USD"
+}

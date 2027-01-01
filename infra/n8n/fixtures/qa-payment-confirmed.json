@@ -1,0 +1,11 @@
+{
+  "eventId": "evt_qa_payment_20261230_0002",
+  "eventType": "payment.confirmed",
+  "visitId": "33333333-3333-4333-8333-333333333333",
+  "propertyId": "22222222-2222-4222-8222-222222222222",
+  "recipient": "visitante.pago.qa@example.com",
+  "environment": "qa",
+  "occurredAt": "2026-12-30T15:05:00Z",
+  "amount": 150,
+  "currency": "USD"
+}
