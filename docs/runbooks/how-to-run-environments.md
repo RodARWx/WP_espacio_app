@@ -248,7 +248,7 @@ The QA environment runs on **AWS S3** (static frontends) + **AWS EC2 behind ALB*
 ### Option A — Automated Deployment via GitHub Actions (`cd-qa-deploy.yml`)
 
 1. **Verify GitHub Secrets & Variables exist in the `qa` environment:**
-   - **Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` (AWS Academy temporary token), `AWS_REGION`, `QA_S3_SHELL_BUCKET`, `QA_S3_PUBLIC_QR_BUCKET`, `QA_EC2_HOST`, `QA_EC2_USER`, `QA_EC2_SSH_KEY`, `TURBO_TOKEN`, `TURBO_TEAM`.
+   - **Secrets:** `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` (AWS Academy temporary token), `AWS_REGION`, `QA_S3_SHELL_BUCKET`, `QA_S3_PUBLIC_QR_BUCKET`, `QA_EC2_HOST`, `QA_EC2_USER`, `QA_EC2_SSH_KEY`, `TURBO_TOKEN`, `TURBO_TEAM`, `SENTRY_DSN`, `VITE_SENTRY_DSN`.
    - **Variables:** `QA_API_GATEWAY_URL`.
 2. **Trigger the QA deployment:**
    - Either merge an approved PR from `develop` into `qa`, **or**
@@ -269,7 +269,7 @@ If you need to restart or inspect QA directly on the EC2 server:
    ssh -i <path-to-qa-key.pem> <QA_EC2_USER>@<QA_EC2_HOST>
    ```
 2. **Confirm `/opt/espacio/.env` has all required runtime variables:**
-   `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DATABASE`, `REDIS_PASSWORD`, `SENTRY_DSN`, `KEYCLOAK_JWKS_URI`.
+   `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DATABASE`, `REDIS_PASSWORD`, `SENTRY_DSN`, `KEYCLOAK_JWKS_URI`, `KEYCLOAK_ADMIN_PASSWORD`, `KEYCLOAK_DB_PASSWORD` (optional: `KEYCLOAK_DB_NAME`, `KEYCLOAK_DB_USER`, `KEYCLOAK_HOSTNAME`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE`).
    If you enable the optional QA n8n profile (`--profile n8n`, see [`infra/n8n/README.md`](../../infra/n8n/README.md)), also set `N8N_ENCRYPTION_KEY`, `N8N_WEBHOOK_SHARED_SECRET`, and `N8N_NOTIFICATION_FROM_EMAIL` before starting `n8n`.
 3. **Pull latest `qa` code & restart the Docker stack:**
    ```bash
@@ -284,9 +284,11 @@ If you need to restart or inspect QA directly on the EC2 server:
    docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml ps
    curl -sf http://127.0.0.1:8080/actuator/health
    curl -sf http://127.0.0.1:80/healthz
-   docker logs --tail=200 espacio-qa-backend
+   curl -sI http://127.0.0.1:8080/actuator/health | grep -i X-Upstream-Server
+   docker logs --tail=200 espacio-qa-backend-1
    docker stats --no-stream
    ```
+   - HA topology (two backend replicas behind `espacio-qa-backend-lb`) and failover verification: [`infra/aws/ha-alb-replicas-runbook.md`](../../infra/aws/ha-alb-replicas-runbook.md).
 
 ---
 

@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "infra/observability/sentry-wiring.mjs"
+      - "infra/observability/site24x7-wiring.mjs"
+      - "infra/observability/site24x7-monitors.json"
       - "docs/observability/sentry-qa-wiring-contract.md"
       - ".github/workflows/sentry-qa-smoke.yml"
 
@@ -22,6 +24,9 @@ jobs:
 
       - name: Verify Sentry QA SDK wiring contract
         run: node infra/observability/sentry-wiring.mjs --verify-contract
+
+      - name: Verify Site24x7 monitor catalog contract
+        run: node infra/observability/site24x7-wiring.mjs --verify
 
       - name: Dispatch QA smoke test event if SENTRY_DSN secret is configured
         if: ${{ github.event_name == 'workflow_dispatch' }}
