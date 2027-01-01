@@ -6,9 +6,17 @@ on:
   workflow_dispatch:
 
 jobs:
+  ci-release-gate:
+    name: Release CI Gate (Unit, Functional, E2E, k6)
+    uses: ./.github/workflows/ci-base-pipeline.yml
+    secrets:
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+
   build-and-push-prod-images:
     name: Build & Push PROD Docker Images
     runs-on: ubuntu-latest
+    needs: ci-release-gate
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -64,6 +72,7 @@ jobs:
   deploy-prod-s3:
     name: Deploy Static Frontends to AWS S3 (PROD)
     runs-on: ubuntu-latest
+    needs: [ci-release-gate, build-and-push-prod-images]
     environment: prod
     steps:
       - name: Checkout repository
@@ -121,7 +130,7 @@ jobs:
   deploy-prod-ec2:
     name: Deploy Stack to AWS EC2 PROD & Verify Health
     runs-on: ubuntu-latest
-    needs: build-and-push-prod-images
+    needs: [ci-release-gate, build-and-push-prod-images]
     environment: prod
     steps:
       - name: Deploy and verify /actuator/health via SSH
@@ -140,18 +149,30 @@ jobs:
             git fetch origin main
             git checkout -B main origin/main
             export DOCKERHUB_USERNAME="$DOCKERHUB_USERNAME"
+            export PROD_IMAGE_TAG="prod-${{ github.sha }}"
+            echo "Promoting PROD image tag: \$PROD_IMAGE_TAG from commit ${{ github.sha }}"
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml down 2>/dev/null || true
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml pull
+            PROD_IMAGES="\$(docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml config --images)"
+            for service in backend shell public-qr; do
+              if ! printf '%s\n' "\$PROD_IMAGES" | grep -Eq "/espacioapp-prod-\${service}:\${PROD_IMAGE_TAG}\$"; then
+                echo "PROD compose did not resolve promoted tag \$PROD_IMAGE_TAG for \$service"
+                printf '%s\n' "\$PROD_IMAGES"
+                exit 1
+              fi
+            done
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans
             docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml ps
             HEALTHY=0
             for attempt in \$(seq 1 24); do
-              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' && curl -sf http://127.0.0.1:80/healthz >/dev/null; then
+              if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"' \
+                && curl -fsS http://127.0.0.1:80/healthz >/dev/null \
+                && curl -fsS http://127.0.0.1:8083/healthz >/dev/null; then
                 echo "Healthchecks passed on attempt \$attempt/24"
                 HEALTHY=1
                 break
               fi
-              echo "Waiting for backend and frontend healthchecks (attempt \$attempt/24)..."
+              echo "Waiting for backend, shell and public-qr healthchecks (attempt \$attempt/24)..."
               sleep 5
             done
             if [ "\$HEALTHY" -ne 1 ]; then
@@ -161,3 +182,31 @@ jobs:
             fi
             bash infra/aws/scripts/verify-ha-replicas.sh infra/aws/docker-compose.prod.yml
           EOF
+
+  verify-prod-alb-health:
+    name: Verify PROD ALB Healthchecks
+    runs-on: ubuntu-latest
+    needs: [deploy-prod-s3, deploy-prod-ec2]
+    environment: prod
+    steps:
+      - name: Verify PROD ALB /actuator/health and public catalog
+        env:
+          PROD_API_GATEWAY_URL: ${{ vars.PROD_API_GATEWAY_URL || secrets.PROD_API_GATEWAY_URL || 'http://espacio-alb-595386178.us-east-1.elb.amazonaws.com' }}
+        run: |
+          set -euo pipefail
+          BASE_URL="${PROD_API_GATEWAY_URL%/}"
+          HEALTHY=0
+          for attempt in $(seq 1 12); do
+            if curl -fsS --max-time 10 "$BASE_URL/actuator/health" | grep -q '"status":"UP"' \
+              && curl -fsS --max-time 10 "$BASE_URL/api/v1/public/properties" >/dev/null; then
+              echo "PROD ALB healthchecks passed on attempt $attempt/12"
+              HEALTHY=1
+              break
+            fi
+            echo "Waiting for PROD ALB healthchecks (attempt $attempt/12)..."
+            sleep 5
+          done
+          if [ "$HEALTHY" -ne 1 ]; then
+            echo "PROD ALB healthcheck failed for $BASE_URL"
+            exit 1
+          fi

@@ -29,10 +29,12 @@ Before opening or merging the release PR from `qa` into `main`:
 
 ### 1.3 CI & Smoke Checks
 1. Confirm automated CI gates pass on the `qa -> main` PR:
+   - `ci-base-pipeline.yml` (Unit, Functional, E2E Playwright, k6 smoke/load, SOLID gate, Docker build verification)
    - `owasp-qa-gate.yml` (OWASP / SSRF allowlist & security checks)
    - `sentry-qa-smoke.yml` (Sentry wiring & health smoke check)
    - Backend Maven tests (`mvn -B test`, including ArchUnit hexagonal boundary tests and Redis concurrency tests)
    - OpenAPI contract validation (`npx --yes @apidevtools/swagger-cli validate packages/contracts/openapi/espacio-openapi-v2.yaml`)
+   - Note: the `main` push CD workflow (`cd-prod-deploy.yml`) re-runs the reusable CI gate, pins `PROD_IMAGE_TAG=prod-<sha>`, verifies EC2 `/actuator/health` + `:80/healthz` + `:8083/healthz`, and checks the PROD ALB `/actuator/health` + public catalog. Full details: [`ci-cd-testing-pipeline.md`](./ci-cd-testing-pipeline.md).
 2. Merge the PR into `main` using a merge commit (preserving release history).
 3. Immediately run post-merge production smoke checks:
    - `GET /actuator/health` (gateway + core services return `200 UP`)

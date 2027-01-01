@@ -1,9 +1,17 @@
-name: Base CI Pipeline (Lint, Build, Unit, SOLID & Docker)
+name: Base CI Pipeline (Lint, Build, Unit, Functional, E2E, k6 & Docker)
 
 on:
   pull_request:
     branches: [develop, qa, main]
+  push:
+    branches: [develop, qa, main]
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      TURBO_TOKEN:
+        required: false
+      TURBO_TEAM:
+        required: false
 
 jobs:
   lint-and-build:
@@ -108,6 +116,9 @@ jobs:
       - name: Verify n8n visit/payment webhook workflow contract
         run: node infra/n8n/verify-n8n-workflows.mjs --verify
 
+      - name: Verify CI/CD pipeline contract
+        run: node infra/ops/ci-cd-pipeline-verify.mjs .
+
       - name: Run monorepo & secret audit
         run: node infra/ops/monorepo-audit.mjs .
 
@@ -122,6 +133,74 @@ jobs:
       - name: Run Maven unit tests
         if: hashFiles('pom.xml') != ''
         run: mvn -B test
+
+  functional-tests:
+    name: Functional Tests (Backend Integration & API Smoke)
+    runs-on: ubuntu-latest
+    needs: lint-and-build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "maven"
+
+      - name: Run backend integration/functional tests
+        run: >
+          mvn -B test
+          -Dtest='*IntegrationTest,VisitSchedulingControllerTest'
+          -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Package backend executable jar
+        run: mvn -B -f apps/backend/pom.xml -pl infrastructure -am package -DskipTests
+
+      - name: Start backend with functional profile
+        run: |
+          nohup java -jar apps/backend/infrastructure/target/espacio-infrastructure-*.jar \
+            --spring.profiles.active=functional \
+            --server.port=8080 > /tmp/backend-functional.log 2>&1 &
+          echo $! > /tmp/backend-functional.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend functional profile UP on attempt $attempt/30"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend failed to become healthy"
+          cat /tmp/backend-functional.log
+          exit 1
+
+      - name: Run HTTP functional API smoke tests
+        run: node infra/ops/functional-api-smoke.mjs --base-url http://127.0.0.1:8080
+
+      - name: Upload backend jar for k6 load tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-functional-jar
+          path: apps/backend/infrastructure/target/espacio-infrastructure-*.jar
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload backend functional log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-functional-log
+          path: /tmp/backend-functional.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop functional backend
+        if: always()
+        run: |
+          if [ -f /tmp/backend-functional.pid ]; then
+            kill "$(cat /tmp/backend-functional.pid)" 2>/dev/null || true
+          fi
 
   e2e-playwright:
     name: Playwright E2E Suite
@@ -177,6 +256,75 @@ jobs:
             apps/shell/test-results
           retention-days: 7
 
+  k6-load-tests:
+    name: k6 Load Testing (Smoke & CI Load)
+    runs-on: ubuntu-latest
+    needs: functional-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Download backend functional jar
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-functional-jar
+          path: apps/backend/infrastructure/target
+
+      - name: Install k6 2.4.0 (verified SHA-256)
+        run: |
+          K6_VERSION="v2.4.0"
+          K6_SHA256="5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87"
+          curl -fsSL "https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-linux-amd64.tar.gz" -o /tmp/k6.tar.gz
+          echo "${K6_SHA256}  /tmp/k6.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/k6.tar.gz -C /tmp
+          sudo install -m 0755 "/tmp/k6-${K6_VERSION}-linux-amd64/k6" /usr/local/bin/k6
+          k6 version
+
+      - name: Start backend with functional profile
+        run: |
+          nohup java -jar apps/backend/infrastructure/target/espacio-infrastructure-*.jar \
+            --spring.profiles.active=functional \
+            --server.port=8080 > /tmp/backend-k6.log 2>&1 &
+          echo $! > /tmp/backend-k6.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend functional profile UP on attempt $attempt/30"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend failed to become healthy"
+          cat /tmp/backend-k6.log
+          exit 1
+
+      - name: Run k6 smoke test
+        run: k6 run --env BASE_URL=http://127.0.0.1:8080 infra/observability/k6/smoke.js
+
+      - name: Run k6 CI load test
+        run: k6 run --env BASE_URL=http://127.0.0.1:8080 --env K6_PROFILE=ci infra/observability/k6/load.js
+
+      - name: Upload backend k6 log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-k6-log
+          path: /tmp/backend-k6.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Stop k6 backend
+        if: always()
+        run: |
+          if [ -f /tmp/backend-k6.pid ]; then
+            kill "$(cat /tmp/backend-k6.pid)" 2>/dev/null || true
+          fi
+
   solid-checklist-gate:
     name: SOLID Checklist Verification Gate
     runs-on: ubuntu-latest
@@ -197,7 +345,7 @@ jobs:
   docker-build-verify:
     name: Docker Build Verification (No PROD Push)
     runs-on: ubuntu-latest
-    needs: [lint-and-build, unit-tests]
+    needs: [lint-and-build, unit-tests, functional-tests, e2e-playwright, k6-load-tests]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

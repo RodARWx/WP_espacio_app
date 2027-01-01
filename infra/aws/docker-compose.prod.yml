@@ -1,5 +1,5 @@
 x-prod-backend-common: &prod-backend-common
-  image: ${DOCKERHUB_USERNAME}/espacioapp-prod-backend:prod-latest
+  image: ${DOCKERHUB_USERNAME}/espacioapp-prod-backend:${PROD_IMAGE_TAG:-prod-latest}
   restart: unless-stopped
   expose:
     - "8080"
@@ -153,14 +153,14 @@ services:
       retries: 3
 
   shell:
-    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-shell:prod-latest
+    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-shell:${PROD_IMAGE_TAG:-prod-latest}
     container_name: espacio-prod-shell
     restart: unless-stopped
     ports:
       - "80:8080"
 
   public-qr:
-    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-public-qr:prod-latest
+    image: ${DOCKERHUB_USERNAME}/espacioapp-prod-public-qr:${PROD_IMAGE_TAG:-prod-latest}
     container_name: espacio-prod-public-qr
     restart: unless-stopped
     ports:

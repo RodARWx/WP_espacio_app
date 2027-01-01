@@ -1,5 +1,5 @@
 x-qa-backend-common: &qa-backend-common
-  image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:qa-latest
+  image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-backend:${QA_IMAGE_TAG:-qa-latest}
   restart: unless-stopped
   expose:
     - "8080"
@@ -153,14 +153,14 @@ services:
       retries: 3
 
   shell:
-    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-shell:qa-latest
+    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-shell:${QA_IMAGE_TAG:-qa-latest}
     container_name: espacio-qa-shell
     restart: unless-stopped
     ports:
       - "80:8080"
 
   public-qr:
-    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-public-qr:qa-latest
+    image: ${DOCKERHUB_USERNAME:-sebas11221}/espacioapp-qa-public-qr:${QA_IMAGE_TAG:-qa-latest}
     container_name: espacio-qa-public-qr
     restart: unless-stopped
     ports:

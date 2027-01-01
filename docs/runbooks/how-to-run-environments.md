@@ -223,10 +223,23 @@ pnpm turbo run lint build test
 node --test infra/ops/*.test.mjs infra/security/*.test.mjs infra/n8n/*.test.mjs
 node infra/n8n/verify-n8n-workflows.mjs --verify
 
-# 3. Java 21 Maven unit, security & hexagonal architecture tests
+# 3. Java 21 Maven unit, functional, security & hexagonal architecture tests
 mvn -B test
+
+# 4. Functional HTTP smoke against the real backend (offline in-memory profile)
+mvn -B -f apps/backend/pom.xml -pl infrastructure -am package -DskipTests
+java -jar apps/backend/infrastructure/target/espacio-infrastructure-*.jar \
+  --spring.profiles.active=functional --server.port=8080 &
+node infra/ops/functional-api-smoke.mjs --base-url http://127.0.0.1:8080
+
+# 5. k6 smoke + CI load profile (requires k6 2.4.0 installed; see infra/observability/README.md)
+k6 run --env BASE_URL=http://127.0.0.1:8080 infra/observability/k6/smoke.js
+k6 run --env BASE_URL=http://127.0.0.1:8080 --env K6_PROFILE=ci infra/observability/k6/load.js
+
+# 6. Verify CI/CD workflow contract
+node infra/ops/ci-cd-pipeline-verify.mjs .
 ```
-> **Expected result:** All Turborepo tasks succeed, all Node test suites pass, the n8n workflow contract verifier prints `PASS`, and `mvn -B test` reports `BUILD SUCCESS`.
+> **Expected result:** All Turborepo tasks succeed, all Node test suites (`ops`, `security`, `observability`, `n8n`) pass, the n8n workflow contract verifier prints `PASS`, `mvn -B test` reports `BUILD SUCCESS`, the functional smoke reports `7/7 passed`, and both k6 runs meet their thresholds. Full pipeline details: [`docs/runbooks/ci-cd-testing-pipeline.md`](./ci-cd-testing-pipeline.md).
 
 ---
 
@@ -253,10 +266,11 @@ The QA environment runs on **AWS S3** (static frontends) + **AWS EC2 behind ALB*
 2. **Trigger the QA deployment:**
    - Either merge an approved PR from `develop` into `qa`, **or**
    - Go to GitHub **Actions → `QA Deploy to AWS EC2` → `Run workflow`** on branch `qa`.
-3. **Monitor the 3 pipeline jobs:**
+3. **Monitor the pipeline jobs:**
+   - `ci-release-gate`: reusable full CI gate (Unit, Functional, E2E, k6) that must pass before any QA deployment.
    - `build-and-push-qa-images`: pushes `espacioapp-qa-backend`, `espacioapp-qa-shell`, and `espacioapp-qa-public-qr` (`qa-<sha>` and `qa-latest`) to DockerHub.
    - `deploy-qa-s3`: builds `shell` and `@espacio/public-qr` with `VITE_API_GATEWAY_URL` and syncs `dist/` to QA S3 buckets.
-   - `deploy-qa-ec2`: SSHs into `/opt/espacio`, pulls `origin/qa`, runs `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull && up -d --remove-orphans`, and verifies `127.0.0.1:8080/actuator/health` and `127.0.0.1:80/healthz`.
+   - `deploy-qa-ec2`: SSHs into `/opt/espacio`, pulls `origin/qa`, runs `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.qa.yml pull && up -d --remove-orphans` pinned to `QA_IMAGE_TAG=qa-<sha>`, and verifies `127.0.0.1:8080/actuator/health`, `127.0.0.1:80/healthz`, and `127.0.0.1:8083/healthz`.
 4. **Verify QA post-deploy:**
    - Check `/actuator/health` and `/healthz` return `200`.
    - Open QA Swagger UI (`/swagger-ui/index.html`, public in `qa` per `application-qa.yml`).
@@ -304,11 +318,13 @@ Production follows the **Dual PR Gate** from `qa` → `main` (see [`docs/runbook
 2. **Promote `qa` → `main`:**
    - Open and approve the release PR `qa -> main` (with SOLID checklist & required CI checks green) and merge it to `main` (or trigger `PROD Deploy to AWS S3 & EC2` via `workflow_dispatch`).
 3. **Wait for `.github/workflows/cd-prod-deploy.yml` to finish:**
+   - `ci-release-gate` → reusable full CI gate (Unit, Functional, E2E, k6) before deployment
    - `build-and-push-prod-images` → `prod-<sha>` and `prod-latest`
    - `deploy-prod-s3` → S3 static sync for `shell` and `@espacio/public-qr`
-   - `deploy-prod-ec2` → SSH pull & `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans` (`SPRING_PROFILES_ACTIVE=prod`)
+   - `deploy-prod-ec2` → SSH pull & `docker compose --env-file /opt/espacio/.env -f infra/aws/docker-compose.prod.yml up -d --remove-orphans` pinned to `PROD_IMAGE_TAG=prod-<sha>` (`SPRING_PROFILES_ACTIVE=prod`) and verifies `/actuator/health`, `:80/healthz`, `:8083/healthz`
+   - `verify-prod-alb-health` → verifies PROD ALB `/actuator/health` is `UP` and `/api/v1/public/properties` returns `200`
 4. **Verify Production Security & Health:**
-   - `/actuator/health` (`:8080`) and `/healthz` (`:80`) return `200`.
+   - `/actuator/health` (`:8080`), `/healthz` (`:80`), and public-qr `/healthz` (`:8083`) return `200`.
    - **Critical PROD security check (`application-prod.yml`):** `espacio.security.swagger-public` is `false`. Verify unauthenticated `GET /v3/api-docs` returns **`401 Unauthorized`** (only `ROLE_ADMIN` JWTs are allowed; `ROLE_VISITOR`/`ROLE_OWNER` receive `403 Forbidden`).
 5. **Tag the release on `main`:**
    ```bash

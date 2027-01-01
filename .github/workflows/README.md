@@ -5,15 +5,18 @@
 - **Owner Role:** DevOps / SRE
 - **Tech Stack:** GitHub Actions + Turborepo + Maven + Docker + AWS (S3 & EC2)
 - **Workspace Dependencies:** `apps/*, packages/*, infra/*`
-- **Related Jira Tickets:** `GPWP-26, GPWP-60, GPWP-90, GPWP-105`
+- **Related Jira Tickets:** `GPWP-26, GPWP-60, GPWP-90, GPWP-105, GPWP-186`
 
 ## Responsibility
 Automated CI/CD pipelines across `develop`, `qa`, and `main`:
-- `ci-base-pipeline.yml`: Runs selective Turborepo `lint`, `build`, and `test` on PRs (`--filter=...[origin/<base_ref>]`) with `.turbo` caching, `infra/ops/monorepo-audit.mjs` (including `AUDIT-SECRETS`), `infra/n8n/verify-n8n-workflows.mjs` (GPWP-187 n8n webhook workflow contract for QA/PROD fixtures), `unit-tests`, `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP), and `docker-build-verify` (with no PROD push).
+- `ci-base-pipeline.yml`: Runs on PRs, pushes/merges to `develop`/`qa`/`main`, `workflow_dispatch`, and as a reusable `workflow_call` release gate. `workflow_call` declares only optional `TURBO_TOKEN` and `TURBO_TEAM` secrets. Jobs: `lint-and-build` (selective Turborepo lint/build on PRs with `.turbo` caching), `unit-tests` (workspace tests, `node --test infra/ops/*.test.mjs infra/security/*.test.mjs infra/observability/*.test.mjs infra/n8n/*.test.mjs`, `infra/n8n/verify-n8n-workflows.mjs`, CI/CD pipeline contract verify, monorepo/secret audit, `mvn -B test`), `functional-tests` (backend `@SpringBootTest` integration suite + packaged jar with `functional` profile + HTTP functional smoke), `e2e-playwright` (Playwright E2E), `k6-load-tests` (pinned k6 2.4.0 downloaded with SHA-256 verification + smoke/CI load profiles with thresholds), `solid-checklist-gate` (SRP/OCP/LSP/ISP/DIP on PRs), and `docker-build-verify` (no PROD push).
 - `owasp-qa-gate.yml`: Static OWASP baseline scan and security guard tests.
 - `sentry-qa-smoke.yml`: Sentry QA wiring smoke verification.
-- `cd-qa-deploy.yml`: Triggered on push to `qa` (or manual dispatch). Builds/pushes QA Docker images (`espacioapp-qa-{backend,shell,public-qr}`) to DockerHub, syncs static `dist/` frontends (`shell`, `@espacio/public-qr`) to QA S3 buckets, and redeploys `infra/aws/docker-compose.qa.yml` on QA EC2 with health check verification.
-- `cd-prod-deploy.yml`: Triggered on push to `main` (or manual dispatch). Builds/pushes PROD Docker images (`espacioapp-prod-{backend,shell,public-qr}`) to DockerHub, syncs static `dist/` frontends to PROD S3 buckets, and redeploys `infra/aws/docker-compose.prod.yml` on PROD EC2 with health check verification.
+- `cd-qa-deploy.yml`: Triggered on push to `qa` (or manual dispatch). Runs the reusable `ci-release-gate` first with only explicit `TURBO_TOKEN`/`TURBO_TEAM` secrets, then builds/pushes QA Docker images (`espacioapp-qa-{backend,shell,public-qr}:qa-<sha>` + `qa-latest`), syncs static `dist/` frontends (`shell`, `@espacio/public-qr`) to QA S3 buckets, and redeploys `infra/aws/docker-compose.qa.yml` after verifying that `backend`, `shell`, and `public-qr` all resolve the exact `qa-<sha>` tag, with EC2 health checks (`/actuator/health`, `:80/healthz`, `:8083/healthz`).
+- `cd-prod-deploy.yml`: Triggered on push to `main` (or manual dispatch). Runs the reusable `ci-release-gate` first with only explicit `TURBO_TOKEN`/`TURBO_TEAM` secrets, builds/pushes PROD Docker images (`espacioapp-prod-{backend,shell,public-qr}:prod-<sha>` + `prod-latest`), syncs static frontends to PROD S3 buckets, verifies all three services resolve the exact `prod-<sha>` tag before redeploying `infra/aws/docker-compose.prod.yml` with EC2 health checks (`/actuator/health`, `:80/healthz`, `:8083/healthz`), and verifies the PROD ALB `/actuator/health` + public catalog endpoint.
+
+## Testing Pipeline & Runbook
+See [`docs/runbooks/ci-cd-testing-pipeline.md`](../../docs/runbooks/ci-cd-testing-pipeline.md) for job details, functional profile, k6 load profiles and promotion flow.
 
 ## Required GitHub Secrets & Environments
 
