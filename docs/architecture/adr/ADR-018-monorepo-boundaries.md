@@ -13,8 +13,8 @@ ESPACIO consolidates its frontend microfrontends, multi-platform wrappers, share
 ### 1. Directory Boundaries & Ownership
 | Workspace Pattern | Purpose | Primary Owner |
 | :--- | :--- | :--- |
-| `apps/*` | Deployable frontend & wrapper applications (`shell`, `mf-catalog`, `mf-booking`, `mf-host`, `mf-admin`, `public-qr`, `web-ssr`, `mobile`, `desktop`) and active Java 21 backend services (`apps/api-gateway`, `apps/backend`). | Frontend / Backend |
-| `packages/*` | Shared internal leaf libraries (`ui`, `auth-store`, `api-client`, `domain-utils`, `wasm-spatial`, `contracts`). Must remain an acyclic DAG with zero imports from `apps/*` (or future `services/*`). | Architecture / Frontend |
+| `apps/*` | Active deployable frontend & wrapper apps (`shell`, `mf-catalog`, `public-qr`, `mobile`, `desktop`), active Java 21 backend services (`apps/backend` with modules `domain`, `application`, `scheduling-lock`, `infrastructure`, plus `apps/api-gateway` Spring Cloud Gateway — not yet wired inline in QA/PROD Compose), and README-only placeholder workspaces (`mf-booking`, `mf-host`, `mf-admin`, `web-ssr`). | Frontend / Backend |
+| `packages/*` | Active shared libraries (`ui`, `contracts`) and README-only placeholder workspaces (`auth-store`, `api-client`, `domain-utils`, `wasm-spatial`). Must remain an acyclic DAG with zero imports from `apps/*` (or future `services/*`). | Architecture / Frontend |
 | `services/*` *(Reserved / Future)* | Reserved boundary if bounded-context Java microservices are extracted out of `apps/backend` in future sprints. Currently all Java services live under `apps/api-gateway` and `apps/backend`. | Backend |
 | `infra/*` | Infrastructure as Code, Dockerfiles, Docker Compose stacks, AWS/Cloudflare configs, Keycloak realm exports, n8n workflows, and k6/Sentry/Site24x7 observability configs. | DevOps / SRE |
 
@@ -22,8 +22,8 @@ ESPACIO consolidates its frontend microfrontends, multi-platform wrappers, share
 - **pnpm Workspaces + Turborepo (`pnpm-workspace.yaml`, `turbo.json`):**
   - Owns and caches all JavaScript/TypeScript and WebAssembly tasks across `apps/*` (excluding Java modules) and `packages/*`: `lint`, `typecheck`, `build`, `test`, `codegen:api`, and `wasm:build`.
   - Uses deterministic input/output hashing in `turbo.json` so unchanged packages are restored from cache.
-- **Maven Reactor (planned root `pom.xml` in `GPWP-86`):**
-  - Owns compilation, annotation processing (Lombok + MapStruct), ArchUnit hexagonal checks, JUnit 5/Testcontainers tests, and fat-JAR packaging (`mvn -B verify`, `mvn package`) for the Java 21 modules in `apps/api-gateway` and `apps/backend` (and any future `services/*` modules).
+- **Maven Reactor (implemented root `pom.xml`):**
+  - Owns compilation, annotation processing (Lombok + MapStruct), ArchUnit hexagonal checks, JUnit 5/Testcontainers tests, and fat-JAR packaging (`mvn -B verify`, `mvn package`) for the Java 21 modules in `apps/backend` (`domain`, `application`, `scheduling-lock`, `infrastructure`) and `apps/api-gateway` (and any future `services/*` modules).
   - Turborepo does **not** cache `.m2` or `target/` artifacts; Maven handles Java incremental compilation and Docker layer caching handles container builds.
 
 ### 3. Zero Source Duplication Rule
