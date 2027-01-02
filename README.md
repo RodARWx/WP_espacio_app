@@ -8,69 +8,66 @@
 
 ## Architecture Overview
 
-ESPACIO is a multi-platform rental pre-lease platform (Web, Mobile via Capacitor, Desktop via Electron, plus Astro Jamstack public street-QR landing) built on a **Dual Architecture**:
-- **Backend:** Java 21 + Spring Boot 3 **Hexagonal Architecture (Ports & Adapters)** + DDD across 4 Bounded Contexts (`identity`, `catalog`, `scheduling`, `billing`) behind a **Spring Cloud API Gateway**.
-- **Frontend:** React 19 + TypeScript **Microfrontends (Shell + Vite Module Federation)** using an **MVVM / ViewModel** pattern (`Zustand` + `TanStack Query`), shared Design System tokens, and a Rust **WebAssembly (`.wasm`)** spatial/QR engine.
-- **Polyglot Persistence (4 Databases):** MySQL 8.4 (ACID + Transactional Outbox), MongoDB (Spatial Sheets & Audit Logs), Redis (Atomic 10-min `TimeSlot` Locks, Ephemeral QR Tokens & Search Cache), and Vector DB (`Qdrant` / `pgvector` for Embeddings & RAG).
-- **Edge, Cloud & Observability (QA & PROD):** Cloudflare (DNS/WAF/SSL Strict) → Load Balancer (AWS ALB / Nginx) → API Gateway → High-Availability Multi-Replica Services on AWS + PaaS Headless CMS (Strapi / Contentful) + Keycloak OIDC/PKCE + Stripe Payments/Refunds + n8n + Sentry.io + Site24x7.
+ESPACIO is a multi-platform rental pre-lease platform (Web, Android Mobile via Capacitor, Windows Desktop via Electron NSIS, plus Astro 5 static public street-QR site) built on a **Dual Architecture**:
+- **Backend:** Java 21 + Spring Boot 3 **Hexagonal Architecture (Ports & Adapters)** + DDD across `apps/backend` (`domain`, `application`, `scheduling-lock`, `infrastructure`) and `apps/api-gateway` (Spring Cloud Gateway, implemented in Java; QA/PROD Compose currently routes AWS ALB directly to Nginx HA `backend-lb`).
+- **Frontend:** React 19 + TypeScript **Microfrontends (`apps/shell` + Vite Module Federation `apps/mf-catalog`)** using an **MVVM / ViewModel** pattern (`Zustand` + `TanStack Query` + `Zod` / `React Hook Form`), plus shared `@espacio/ui` Design System tokens.
+- **Polyglot Persistence (4 Active Databases in QA/PROD):** `MySQL 8.4` (transactional domain + Flyway migrations), `MongoDB 7.0` (immutable domain audit logs & spatial sheets), `Redis 7.2` (atomic 10-min `TimeSlot` reservation lock — `INV-03`), and **`PostgreSQL 16` (`keycloak-db`)** for Keycloak IAM persistence. `Qdrant` was retired from QA/PROD in `GPWP-172`.
+- **Edge, Cloud & Observability (QA & PROD):** Cloudflare Edge (DNS/TLS Full Strict/WAF — repo wiring ready in `GPWP-184`, external activation pending) → AWS S3 (static frontends) & AWS ALB → EC2 Docker Compose with Nginx HA LB (`backend-lb`) + 2 Spring Boot replicas (`backend-1`, `backend-2`) + Keycloak 26.0 OIDC/PKCE + Stripe Test Mode (`GPWP-182`, PR `#102`) + optional `n8n` webhook workflow (`GPWP-187`) + Sentry.io + Site24x7 (`GPWP-185`).
 
 ---
 
-## Mono Repo Structure (`GPWP-36 / ARCH-07`)
+## Mono Repo Structure (`GPWP-36 / ARCH-07`, Aligned in `GPWP-183`)
 
 ```text
 WP_espacio_app/
-├── apps/                        # Deployable applications & platform shells
-│   ├── api-gateway/             # Spring Cloud Gateway (routing, CORS, rate limit, security headers)
-│   ├── backend/                 # Java 21 + Spring Boot 3 Hexagonal API (REST, Webhooks, WS, GraphQL, MCP, RAG)
+├── apps/                        # Deployable applications & platform wrappers
+│   ├── api-gateway/             # Spring Cloud Gateway (Java 21; CORS, JWT, correlation ID, tests)
+│   ├── backend/                 # Java 21 + Spring Boot 3 Hexagonal API (domain, application, scheduling-lock, infrastructure)
 │   ├── shell/                   # React 19 + Vite Microfrontend Host Shell (Keycloak PKCE, routing, Sentry)
-│   ├── mf-catalog/              # Remote MFE: Dimensional Search, Space-Fit Evaluator, Comparator, AI RAG Drawer
-│   ├── mf-booking/              # Remote MFE: TimeSlot Locks, Stripe Escrow Checkout, Dynamic QR Pass, Invoices
-│   ├── mf-host/                 # Remote MFE: Landlord Properties (INV-01), TimeSlots, On-Site QR Check-In
-│   ├── mf-admin/                # Remote MFE: Admin RBAC Matrix, Escrow Ledger Audit, Observability Health
-│   ├── public-qr/               # Astro 5 Jamstack site (street-QR /p/:code + Headless CMS)
-│   ├── web-ssr/                 # Optional Next.js Hybrid Rendering app (SSG, ISR, SSR, CSR)
-│   ├── mobile/                  # Capacitor 6 mobile wrapper (iOS / Android + MLKit native QR)
-│   └── desktop/                 # Electron 33 desktop wrapper (Windows / macOS / Linux + safeStorage)
+│   ├── mf-catalog/              # Active Remote MFE: Property catalog & dimensional filters
+│   ├── public-qr/               # Astro 5 static site (street-QR /p/?code=... lookup)
+│   ├── mobile/                  # Capacitor 6 mobile wrapper (Android APK)
+│   ├── desktop/                 # Electron 33 desktop wrapper (Windows NSIS installer)
+│   └── mf-booking/, mf-host/, mf-admin/, web-ssr/  # Reserved placeholder workspaces (README only)
 ├── packages/                    # Shared internal libraries & Spec-Driven contracts
-│   ├── ui/                      # @espacio/ui — Figma Design System tokens & shared React components
-│   ├── auth-store/              # @espacio/auth-store — Singleton Keycloak OIDC PKCE & RBAC store
-│   ├── api-client/              # @espacio/api-client — Auto-generated OpenAPI 3.0 TS client + TanStack Query
-│   ├── domain-utils/            # @espacio/domain-utils — Pure TS Space-Fit math & QR payload parsers
-│   ├── wasm-spatial/            # @espacio/wasm-spatial — Rust + wasm-pack 2D sketch & QR crypto verifier
-│   └── contracts/               # SDD Source of Truth: OpenAPI 3.0, GraphQL SDL, Domain Events, MCP schemas
+│   ├── ui/                      # @espacio/ui — Figma Design System tokens, Storybook & shared React components
+│   ├── contracts/               # SDD Source of Truth: OpenAPI 3.0.3, Postman collections & n8n event JSON Schema
+│   └── api-client/, auth-store/, domain-utils/, wasm-spatial/  # Reserved placeholder workspaces (README only)
 ├── infra/                       # Infrastructure as Code, Containers & Observability (QA & PROD)
-│   ├── docker/                  # Dockerfiles & docker-compose stacks (local, QA, PROD)
-│   ├── aws/                     # AWS ALB/Nginx Load Balancer, HA ECS/EC2, S3, Secrets
-│   ├── cloudflare/              # DNS, SSL/TLS Strict, WAF & Rate Limiting policies
-│   ├── keycloak/                # espacio-realm export, PKCE clients & RBAC role definitions
-│   ├── n8n/                     # Automated notification & operational workflow JSON exports
-│   └── observability/           # Sentry.io configs, Site24x7 monitors & k6 load test scripts
-├── docs/                        # Versioned architecture diagrams (SVG/PNG) & ADRs (ADR-001..ADR-017)
-└── .github/                     # GitHub Actions CI/CD workflows & Dual-Gate PR template
+│   ├── docker/                  # Local Docker Compose stack, Mongo init validators & DockerHub policy
+│   ├── aws/                     # QA/PROD Docker Compose (HA replicas + Nginx LB), ALB topology & backup scripts
+│   ├── cloudflare/              # Edge DNS, SSL/TLS Full (Strict) & WAF rollout guide
+│   ├── keycloak/                # espacio-qa & espacio-prod realm exports & RBAC verification script
+│   ├── n8n/                     # Visit/payment notification workflow JSON, fixtures & contract verifier
+│   ├── observability/           # Sentry.io wiring, Site24x7 monitor catalog & k6 smoke/load scripts
+│   ├── ops/                     # Monorepo audit, CI/CD pipeline verifier, HA config & functional smoke tests
+│   └── security/                # OWASP Top 10 repo baseline checker, SSRF allowlist & QA security headers
+├── docs/                        # Canonical English docs: ADRs (001–020), Archify/SVG diagrams, runbooks & Sprint 5 reports
+└── .github/                     # GitHub Actions CI/CD workflows (Unit, Functional, E2E, k6, OWASP) & PR template
 ```
 
 ---
 
-## GitFlow & Contribution Standards (`GPWP-56 / DEVOPS-07`)
+## GitFlow & Contribution Standards (`GPWP-56 / GPWP-179`)
 
 This repository follows strict **GitFlow** aligned with our QA and PROD verification gates:
 
 ```text
-main (PROD — protected, tagged releases only)
- └── qa (QA / Staging — protected, full CI/CD + E2E + Load Test gate)
+main (PROD — protected, release-owner approved by JuanGuevara90)
+ └── qa (QA / Staging — protected, full CI/CD + E2E + k6 Load Test gate)
       └── develop (Integration — protected, active sprint base)
            ├── feature/GPWP-XX-short-description
            ├── fix/GPWP-XX-short-description
-           └── chore/GPWP-XX-short-description
+           ├── docs/GPWP-XX-short-description
+           └── ops/GPWP-XX-short-description
 ```
 
 ### Mandatory Rules
 1. **Never commit directly** to `main`, `qa`, or `develop`.
-2. Branch off `develop` for all features/docs/chores (`feature/GPWP-<id>-<slug>`) and open a Pull Request back into **`develop`**.
-3. Follow **Conventional Commits** in English (e.g., `feat(arch): define monorepo workspace structure (GPWP-36)`).
-4. Every PR must pass the **Dual Approval Gate**: **Software Architect** + **QA / Tech Lead**, plus automated CI checks.
-5. Promote `develop` → `qa` for QA verification (all 26+1 requirements), and `qa` → `main` only after QA sign-off.
+2. Branch off `develop` for all features/fixes/docs/ops and open a Pull Request back into **`develop`**.
+3. Follow **Conventional Commits** in English (e.g., `docs(arch): align final architecture docs (GPWP-183)`).
+4. Every PR into `develop` / `qa` requires **single-approval peer review** plus green automated CI checks (`ci-base-pipeline.yml`, SOLID Checklist Gate, and `owasp-qa-gate.yml`).
+5. Promote `develop` → `qa` for QA verification, and `qa` → `main` exclusively with **`JuanGuevara90`** release approval.
 
 ---
 
@@ -119,7 +116,7 @@ Run all commands from the repository root on Windows PowerShell unless noted oth
 | Storybook (`@espacio/ui`) | `pnpm --filter @espacio/ui run storybook` | Serve the Atomic Design component documentation on `http://localhost:6006`. |
 | Capacitor | `pnpm --filter @espacio/mobile run build && npx cap sync android && npx cap run android` | Build web assets and run the Android APK against the QA API base URL. |
 | Electron | `pnpm --filter @espacio/desktop run build && pnpm --filter @espacio/desktop run electron:dev` | Build `dist/` and run the Desktop executable (`.exe`) against QA. |
-| Docker Compose | `docker compose -f infra/docker/docker-compose.local.yml up -d --build` | Start the full local stack (MySQL 8.4, MongoDB, Redis, Qdrant, Keycloak, n8n). |
+| Docker Compose (Local) | `docker compose --env-file infra/docker/.env -f infra/docker/docker-compose.local.yml up -d` | Start local backing services (MySQL 8.4, MongoDB, Redis, Keycloak, n8n; QA/PROD Compose use PostgreSQL 16 for Keycloak and omit Qdrant). |
 
 ---
 
