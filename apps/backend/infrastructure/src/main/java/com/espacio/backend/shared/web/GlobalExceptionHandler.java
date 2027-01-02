@@ -33,8 +33,17 @@ public class GlobalExceptionHandler {
         if ("PROPERTY_DELETED".equals(errorCode) || "VISIT_DELETED".equals(errorCode)) {
             return HttpStatus.GONE;
         }
-        if ("INV_03_SLOT_LOCKED".equals(errorCode)) {
+        if ("INV_03_SLOT_LOCKED".equals(errorCode)
+                || "DEPOSIT_ALREADY_PAID".equals(errorCode)
+                || "DEPOSIT_ALREADY_SETTLED".equals(errorCode)
+                || "INVALID_VISIT_STATUS_FOR_PAYMENT".equals(errorCode)) {
             return HttpStatus.CONFLICT;
+        }
+        if ("STRIPE_NOT_CONFIGURED".equals(errorCode)) {
+            return HttpStatus.SERVICE_UNAVAILABLE;
+        }
+        if ("PAYMENT_GATEWAY_ERROR".equals(errorCode)) {
+            return HttpStatus.BAD_GATEWAY;
         }
         return HttpStatus.UNPROCESSABLE_ENTITY;
     }
