@@ -351,6 +351,18 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8080/v3/api-docs
 ```
 If a production regression occurs, follow the `git revert` and hotfix procedure in [`docs/runbooks/live-release-qa-to-main.md`](./live-release-qa-to-main.md).
 
+### 5.4 Automated DB Backup Schedule & Restore Verification (`GPWP-102`)
+Install the nightly cron job on the EC2 host (`crontab -e`):
+```cron
+0 2 * * * /opt/espacio/infra/aws/scripts/backup-qa-dbs.sh >> /var/log/espacio-backup.log 2>&1
+```
+Verify restore integrity from a generated snapshot:
+```bash
+./infra/aws/scripts/restore-qa-dbs.sh \
+  /var/backups/espacio-qa/mysql-<ts>.sql.gz \
+  /var/backups/espacio-qa/mongo-<ts>.archive.gz
+```
+
 ---
 
 ## 6. Troubleshooting Common Mistakes
