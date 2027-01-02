@@ -136,6 +136,29 @@ node --test infra/n8n/*.test.mjs
 mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
+> **Temporary workaround (pending DevOps DX fix):** `infra/docker/docker-compose.local.yml` does not yet include a `backend` service, and root `package.json` has no `backend:dev` script. Because Spring Boot does **not** auto-load `.env` files and expects `SPRING_DATASOURCE_PASSWORD` (not `MYSQL_PASSWORD`), running `mvn spring-boot:run` alone falls back to `change_me_mysql_password` and fails with MySQL `Access denied (1045)`. **Once DevOps adds the `backend` service to Compose or a `.env`-mapping script, this workaround will no longer be needed.**
+
+**Temporary Windows PowerShell startup (loads `infra/docker/.env` and maps vars):**
+```powershell
+Get-Content infra/docker/.env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object {
+    $k, $v = $_ -split '=', 2
+    [Environment]::SetEnvironmentVariable($k.Trim(), $v.Trim().Trim('"'), "Process")
+}
+
+$env:SPRING_PROFILES_ACTIVE = "local"
+$env:SPRING_DATASOURCE_URL = "jdbc:mysql://localhost:3306/$($env:MYSQL_DATABASE)?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Guayaquil"
+$env:SPRING_DATASOURCE_USERNAME = $env:MYSQL_USER
+$env:SPRING_DATASOURCE_PASSWORD = $env:MYSQL_PASSWORD
+$env:SPRING_DATA_MONGODB_URI = "mongodb://$($env:MONGO_INITDB_ROOT_USERNAME):$($env:MONGO_INITDB_ROOT_PASSWORD)@localhost:27017/$($env:MONGO_DATABASE)?authSource=admin"
+
+# Optional: Stripe Test Mode (GPWP-182) — fixed $5.00 USD deposit (500 cents)
+$env:STRIPE_SECRET_KEY = "sk_test_<your_key>"
+$env:STRIPE_WEBHOOK_SECRET = "whsec_<from_stripe_cli>"
+$env:STRIPE_DEPOSIT_CENTS = "500"
+
+mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run
+```
+
 > **Expected result:** Spring Boot starts on port **`8080`** (`Started EspacioBackendApplication`).
 
 Verify the backend is healthy in another terminal (or browser):
@@ -359,6 +382,7 @@ If a production regression occurs, follow the `git revert` and hotfix procedure 
 |---|---|---|
 | `docker compose up` fails or warns about blank variables | `.env` file missing or `--env-file` omitted | Create `infra/docker/.env` (or `/opt/espacio/.env`) from `.env.example` and pass `--env-file`. |
 | `mvn -f apps/backend/pom.xml spring-boot:run` fails on parent POM | `spring-boot-maven-plugin` is configured in `infrastructure` module | Run `mvn -f apps/backend/pom.xml -pl infrastructure -am spring-boot:run -Dspring-boot.run.profiles=local`. |
+| `Access denied for user 'espacio_user'` (`SQL Error 1045`) on local backend startup | Spring Boot does not auto-load `infra/docker/.env` and falls back to `change_me_mysql_password` | *Temporary until DevOps DX fix:* export `SPRING_DATASOURCE_*` from `infra/docker/.env` before running Maven (see **Step 3**). |
 | `Port 8080 was already in use` locally | Both Backend and API Gateway default to `8080` | Set `$env:SERVER_PORT = "8085"` (or `SERVER_PORT=8085`) before starting `apps/api-gateway`. |
 | `shell` fails to load catalog remote in browser | `@espacio/mf-catalog` is not running on port `5001` | Start `pnpm --filter @espacio/mf-catalog run dev` before opening `http://localhost:5000`. |
 | `pnpm --filter @espacio/shell` finds no package | Package name in `apps/shell/package.json` is `"shell"` | Use `pnpm --filter shell run dev -- --host 0.0.0.0`. |
