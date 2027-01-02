@@ -92,6 +92,12 @@ public class BackendSecurityConfig {
                     auth.requestMatchers(HttpMethod.DELETE, "/api/v1/visits/**")
                             .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
 
+                    // Pagos de depósito de asistencia (Checkout + Refund 100%)
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/*/refund")
+                            .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
+
                     // Compat legacy paths (normalized to 3-role model + aliases)
                     auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
                     auth.requestMatchers("/api/v1/owner/**").hasAnyRole("LANDLORD", "ADMIN", "OWNER");
