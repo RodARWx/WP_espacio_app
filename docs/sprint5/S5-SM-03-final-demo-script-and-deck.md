@@ -47,9 +47,9 @@
 | :---: | :--- | :--- | :--- |
 | **1** | **ESPACIO — Final Production Release** | Cover | `Universidad Central del Ecuador`, `sellos-uce.jpg`, Sprint 5 / Dec 24, team & repo link |
 | **2** | **Business Problem & Scope Matrix** | `BA / SM` | Real estate visit scheduling pain points + In-Scope vs. Out-of-Scope summary |
-| **3** | **High-Level & Software Architecture** | `Architecture` | `arch-14a` (AWS S3/ALB/EC2) & `arch-14b` (Hexagonal + MVVM + 3-tier state) |
+| **3** | **High-Level & Software Architecture** | `Architecture` | `gpwp-183-final-runtime-architecture.{html,svg}` (Cloudflare/S3/ALB/EC2 HA) & `arch-11` (Hexagonal + MVVM) |
 | **4** | **Frontend: Microfrontends, Astro & Offline** | `Frontend / UX` | `shell` + `mf-catalog`, `@espacio/ui`, Astro `public-qr`, Zod/RHF + TanStack Query |
-| **5** | **Backend, Security & Persistence** | `Backend` | Spring Boot Hexagonal, Keycloak JWT/RBAC, MySQL + MongoDB + Redis 10-min lock, Stripe |
+| **5** | **Backend, Security & Persistence** | `Backend` | Spring Boot Hexagonal, Keycloak 26.0 JWT/RBAC, 4 active DBs (MySQL 8.4 + MongoDB 7.0 + Redis 7.2 + PostgreSQL 16), Stripe (`PR #102`) |
 | **6** | **DevOps, CI/CD & Observability** | `DevOps / SRE` | `develop -> qa -> main` pipeline, OWASP gate, Docker, Sentry + Site24x7, n8n, **AWS QA/PROD account isolation recommendation** |
 | **7** | **26-Requirement Compliance & QA** | `QA / SM` | Checklist coverage summary + live smoke test results (`SMK-10`..`SMK-15`) |
 | **8** | **Live Production Demo & Q&A** | `Live Demo` | Demo flow roadmap + QR / PROD links + Q&A |
