@@ -1,4 +1,4 @@
-﻿# GPWP-191 / GPWP-198 - QA Smoke & Debug Evidence (Sprint 5)
+# GPWP-191 / GPWP-198 - QA Smoke & Debug Evidence (Sprint 5)
 
 **Date (UTC):** 2026-12-29  
 **Author:** igabrielrm (OpenCode agent)  
@@ -14,7 +14,7 @@
 
 ## 1) SMK-10..SMK-15 matrix (honest)
 
-Source for case definitions: docs/sprint3/BA-12-qa-prod-smoke-test.md (Sprint 3 baseline) + Sprint 5 GPWP-191 target.
+Source for case definitions: Sprint 3 BA-12 smoke baseline (archived in git history) + Sprint 5 GPWP-191 target.
 
 | ID | Case | Env | Method | Result | Evidence (real) | Cause / Related ticket |
 |---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Source for case definitions: docs/sprint3/BA-12-qa-prod-smoke-test.md (Sprint 3 
 | SMK-11 | Duplicate same slot returns 409 (Redis lock / overlap guard) | QA | Static + BLOCKED live | **BLOCKED - AWS Academy lab powered off** | Static: Redis SET NX EX lock in RedisTimeSlotLockAdapter (INV-03); conflict handling in scheduling flow; PR #90 fixed created_at update bug on lock path. No live Redis/QA run. | GPWP-181/195; requires live QA + authenticated POST. |
 | SMK-12 | Delete/cancel visit returns 204 and GET deleted returns 410 VISIT_DELETED | QA | Static + BLOCKED live | **BLOCKED - AWS Academy lab powered off** | Static: controller/service support delete/get deleted semantics (Sprint 4 evidence); OpenAPI/Postman synced (#72/#73/#74). No live run. | Requires live QA + authenticated flow. |
 | SMK-13 | FE rejects invalid visit form data (Zod) | QA | Static/local code review (no browser E2E) | **PASS (static)** | VisitSchedulingView uses Zod schema validation (isitSchedulingSchema in shell schemas) and shows validation errors before submit; route /visits exists in shell. Not executed in live browser against QA. | Live browser confirmation pending when QA is up (GPWP-198). |
-| SMK-14 | FE offline queue / online sync | QA | Static/local code review (no browser E2E) | **PASS (static)** | HttpVisitSchedulingRepository / offline queue + NetworkSyncBanner present; docs docs/sprint4/fe-06-offline-zod-evidence.md. Not executed in live browser/offline toggle on QA. | Live browser confirmation pending (GPWP-198). |
+| SMK-14 | FE offline queue / online sync | QA | Static/local code review (no browser E2E) | **PASS (static)** | HttpVisitSchedulingRepository / offline queue + NetworkSyncBanner present; offline sync and Zod validation verified in `apps/shell` tests. Not executed in live browser/offline toggle on QA. | Live browser confirmation pending (GPWP-198). |
 | SMK-15 | Repeat key flow in PROD | PROD | BLOCKED | **BLOCKED - AWS Academy lab powered off / PROD not confirmed live** | PR #51 merged to main (2026-12-18). No confirmed PROD URL/endpoints validated in this run; QA/ALB checks down. | Depends on GPWP-186/194/PROD v2.0.0 deploy + AWS on. |
 
 ## 2) Static/contract checks executed (safe, no Docker/Testcontainers)

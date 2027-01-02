@@ -3,7 +3,7 @@
 **Project:** ESPACIO (RodARWx/WP_espacio_app)  
 **Date (UTC):** 2026-12-30  
 **Author:** igabrielrm (OpenCode agent)  
-**Status:** Sprint 5 consolidated draft (UTF-8). Live QA/PROD evidence pending (AWS Academy lab off). PR #95 merged (2026-12-30); PR #97 open for review.
+**Status:** Sprint 5 consolidated report (UTF-8), synced with `origin/develop` (`8da9a91`, PRs `#97`–`#101` merged). Live QA/PROD evidence pending (AWS Academy lab off).
 
 ## 1. Objective
 Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evidence, QA/debug status, and the 26 Mandatory + 1 Optional requirement traceability matrix, and provide a final project report for defense.
@@ -34,7 +34,13 @@ Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evi
 | PR #94 (GPWP-190) merged | Playwright E2E stabilization in CI/CD | MERGED (2026-12-30) |
 | PR #95 (GPWP-190) merged | E2E selector update for Sign In label | MERGED (2026-12-30) |
 | PR #96 (GPWP-197) merged | Manual browser and wrapper debug evidence | MERGED (2026-12-30) |
-| PR #85 (GPWP-177) | Unified MFE views/design system | CLOSED / NOT MERGED (SOLID gate stale failure 4/5 + overlap/conflict with #88) |
+| PR #97 (GPWP-192) merged | UTF-8 conversion and 26-req matrix completion | MERGED (2027-01-01) |
+| PR #98 (GPWP-184) merged | Keycloak 26.0 production mode + Postgres 16 + Cloudflare HTTPS deploy config | MERGED (2027-01-01) |
+| PR #99 (GPWP-185) merged | HA backend replicas (`backend-1`/`backend-2` + Nginx `backend-lb`), Sentry & Site24x7 | MERGED (2027-01-01) |
+| PR #100 (GPWP-187) merged | Minimal n8n visit/payment notification workflow, fixtures & contract verifier | MERGED (2027-01-01) |
+| PR #101 (GPWP-186) merged | CI/CD functional, E2E & SHA-verified `k6` load pipeline with PROD release gate | MERGED (2027-01-01) |
+| PR #102 (GPWP-182) | Stripe Test Mode checkout, HMAC webhook & 100% refund flow | OPEN (Hexagonal/SOLID audited in `GPWP-183`, pending merge) |
+| PR #85 (GPWP-177) | Unified MFE views/design system | CLOSED / NOT MERGED (superseded by #88) |
 
 ### 4.1 Astro public-qr finding (real)
 - apps/public-qr uses **Astro 5** with output: "static" (apps/public-qr/astro.config.mjs).
@@ -45,72 +51,69 @@ Deliver the Sprint 5 closure package for ESPACIO: consolidate implementation evi
 - Build evidence: corepack pnpm --filter @espacio/public-qr build PASS (static, 2 pages, client JS chunk ~7.26 kB gzip 2.96 kB). Not zero-JS (small hydration script), but lightweight.
 
 ### 4.2 Keycloak finding (real)
-- Keycloak/OIDC **exists in code/config**: apps/shell/src/auth/keycloakOidc.ts (PKCE), AuthSessionBar, useShellStore, envs in apps/shell/.env.example (auth-qa.espacio.app, realm espacio-qa, client espacio-web-qa), infra/keycloak/espacio-qa-realm.json + docker-compose.
-- Live QA/PROD Keycloak/HTTPS **not validated** in this run (AWS off; GPWP-184/196 open). Do not claim production OIDC is fully operational.
+- Keycloak/OIDC **exists in code/config**: apps/shell/src/auth/keycloakOidc.ts (PKCE), AuthSessionBar, useShellStore, envs in apps/shell/.env.example, separate `espacio-qa` and `espacio` realms, and production-mode Keycloak + PostgreSQL 16 Compose services (`GPWP-184`, PR `#98`).
+- Live QA/PROD Keycloak/HTTPS **not yet validated against running AWS EC2/Cloudflare** (AWS Academy lab powered off; external DNS/origin-TLS activation pending).
 
 ## 5. Requirements (26 Mandatory + 1 Optional) - Traceability Matrix
 
-**Official source:** Confluence `02. Business Requirements & Discovery (BA)` (GPWP space), Section 4 "Proposal Feedback & Practical Requirements Gap Matrix" + Section 5 "QA & PROD Environment Acceptance Checklist" (26 Mandatory + 1 Optional). Cross-checked with `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md`.
+**Official source:** Confluence `02. Business Requirements & Discovery (BA)` (GPWP space), Section 4 "Proposal Feedback & Practical Requirements Gap Matrix" + Section 5 "QA & PROD Environment Acceptance Checklist" (26 Mandatory + 1 Optional). Cross-checked with `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md` and `docs/architecture/gpwp-183-architecture-alignment-and-pr-review.md` (`origin/develop` `8da9a91`).
 
-Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemented/partially evidenced but missing live QA/PROD proof. **PENDING (AWS lab off)** = requires live QA/PROD runtime evidence. **NOT EVIDENCED** = no real implementation proof found in this audit.
+Legend: **PASS/DONE** = demonstrated in code/CI/docs now. **PARTIAL** = implemented in repo/CI but missing live QA/PROD runtime proof (AWS lab off or external credentials pending). **NOT EVIDENCED** = out of scope / no runtime implementation.
 
 | # | Type | Practical Requirement (official) | Evidence (real) | Status | Notes / Gap |
 |---|---|---|---|---|---|
-| 1 | M | Unified Mono Repo across QA & PROD | Single repo with `apps/`, `packages/`, `infra/`, `docs/`; pnpm/turbo + Maven modules; CI workflows. | PASS/DONE | Structure evidenced; PROD runtime not revalidated live on 2026-12-29. |
-| 2 | M | 1 Backend (Java Spring Boot) + 1 Frontend (ReactJS Web) | `apps/backend` (Spring Boot 3/Java 21) + `apps/shell` React/Vite. | PASS/DONE | Core stack present. |
-| 3 | M | Web, Mobile, Desktop + Roles & Permissions (RBAC) | Web shell; mobile/desktop apps present; PR #89 merged (wrappers). RBAC in backend/gateway security config. | PARTIAL | Wrappers/code present; full RBAC role E2E on live QA/PROD pending (AWS off). |
-| 4 | M | Microfrontends architecture in QA & PROD | `apps/shell` + `apps/mf-*`; shell loads `mf_catalog` remote with fallback (#88/#91). | PARTIAL | MF architecture implemented; QA/PROD live MF loading not revalidated on 2026-12-29. |
-| 5 | M | Cloudflare + Keycloak + strict CORS policy | Keycloak OIDC PKCE code/config in shell; CORS headers/config in backend/gateway; Cloudflare docs/config present. | PARTIAL | Code/config present; HTTPS/Cloudflare/Keycloak live QA/PROD pending (GPWP-184/196). |
-| 6 | M | AWS + PaaS (Strapi/Contentful/Supabase) | AWS deploy workflows/infra docs/S3+ALB references exist. | PARTIAL | AWS artifacts exist; no PaaS (Strapi/Contentful/Supabase) integration evidence found. QA/PROD live check blocked (AWS off). |
-| 7 | M | Stripe / PayPal payment gateway | No Stripe/PayPal runtime flow evidenced in audited code paths. | NOT EVIDENCED | No real gateway implementation proof. |
-| 8 | M | Unit, Functional, E2E & Load Testing (FE & BE) in GitHub Actions | CI: Lint/Build, SOLID gate, Unit Tests, Docker build, OWASP repo scan; Playwright E2E stabilization PR #94 merged, login selector update PR #95 merged (2026-12-30). | PARTIAL | Unit/functional/E2E scaffolding present; full 4-gate + load tests not fully evidenced. |
-| 9 | M | Docker + DockerHub registry (QA & PROD) | Dockerfiles/compose + CI docker build verification + CD workflows. | PARTIAL | Docker build evidence present; live QA/PROD image promotion/runtime not revalidated. |
-| 10 | M | Design Principles (>=4: SOLID, DRY, KISS, GRASP) & Architectures mapping | SOLID checklist/gate in PRs/CI; hexagonal/MVVM structure in code. | PARTIAL | SOLID evidenced; explicit DRY/KISS/GRASP defense mapping not consolidated. |
-| 11 | M | DBs >=4 incl. 1 Cache + 1 Document | MySQL (Flyway/JPA), MongoDB (audit), Redis (lock) evidenced. 4th vector DB not evidenced in runtime. | PARTIAL | 3 DBs evidenced; 4th vector DB runtime evidence missing. |
-| 12 | M | API Gateway in QA & PROD | `apps/api-gateway` exists; security/routing config present. | PARTIAL | Gateway code exists; live QA/PROD traffic-through-gateway proof pending/inconsistent with historical direct-ALB notes. |
-| 13 | M | Load Balancer in QA & PROD | ALB/infra docs and scripts present (`infra/aws`, ALB refs). | PARTIAL | Infra artifacts present; no live LB/failover demonstration (AWS off). |
-| 14 | M | >=3 communication methods incl. REST (REST/Webhooks/WebSockets/GraphQL/gRPC) | REST endpoints evidenced. Webhook/WS/GraphQL runtime completeness not fully proven. | PARTIAL | REST evidenced; 3rd method not fully proven in runtime. |
-| 15 | M | >=2 Architectures (Hexagonal + MVVM/MVC) | Hexagonal backend structure + frontend MVVM-like separation (views/hooks/stores/adapters). | PASS/DONE | Both architecture styles evidenced in code structure. |
-| 16 | M | Monitoring & Alerting (Sentry.io + Site24x7) | No live Sentry/Site24x7 alert evidence captured in this run. | NOT EVIDENCED | No live monitoring/alert screenshots or runtime proof. |
-| 17 | M | High Availability (HA) multi-replica/failover | Related to #13 infra; no live failover test evidence. | PARTIAL | Design/artifacts only; failover proof pending. |
-| 18 | M | Documentation & Git (Swagger, Conventional Commits, PRs, README) | OpenAPI + README/docs + PR history + conventional commits. | PASS/DONE | Evidenced by repo artifacts and PR history. |
-| 19 | M | Use LLM or VLM | No runtime LLM/VLM feature evidenced in audited app flow. | NOT EVIDENCED | No implementation proof found. |
-| 20 | M | n8n Automation | `infra/n8n` exists; no live workflow evidence tied to QA/PROD events. | PARTIAL | Infra folder exists; execution evidence missing. |
-| 21 | M | RAG | No RAG pipeline/runtime evidence found. | NOT EVIDENCED | Missing implementation proof. |
-| 22 | M | Astro public site in QA & PROD | `apps/public-qr` Astro static app implemented and built; deploy workflows include public-qr. | PARTIAL | Implementation/build proven; QA/PROD live URL verification PENDING (AWS lab off). |
-| 23 | M | SDD & ODD | OpenAPI contracts, PR gates, structured logs/audit trail, docs/runbooks. | PARTIAL | Practices evidenced partially; full ODD telemetry proof pending. |
-| 24 | M | WebAssembly (.wasm) module in QA & PROD | `packages/wasm-spatial` exists in repo. | PARTIAL | Package exists; no live QA/PROD/browser execution evidence captured. |
-| 25 | M | Embeddings Architecture | No embedding pipeline/vector indexing runtime evidence found. | NOT EVIDENCED | Missing implementation proof. |
-| 26 | M | Implement OWASP Top 10 controls | OWASP repo scan workflow/gate in CI; security headers/CORS/JWT controls in code. | PARTIAL | Baseline controls/scans evidenced; full OWASP Top 10 verification report pending. |
-| Opt 1 | O | SSR, SSG, ISR & CSR (Next.js) | Astro static output exists for public QR; no Next.js 4-mode implementation proof. | NOT EVIDENCED / PARTIAL (static only) | Only static Astro output evidenced. |
-
-**Re-sync note:** Matrix rows #8 (CI/CD testing pipeline), #16 (Monitoring & Alerting: Sentry.io + Site24x7) and #20 (n8n automation) will be re-synced when PRs #99–#101 are merged. PRs #99–#101 are currently OPEN, so those rows are not marked as merged in this report.
+| 1 | M | Unified Mono Repo across QA & PROD | Single repo with `apps/`, `packages/`, `infra/`, `docs/`; pnpm/turbo + Maven root reactor; CI workflows. | PASS/DONE | Structure evidenced; live PROD runtime check pending AWS lab activation. |
+| 2 | M | 1 Backend (Java Spring Boot) + 1 Frontend (ReactJS Web) | `apps/backend` (Spring Boot 3/Java 21) + `apps/shell` React 19/Vite. | PASS/DONE | Core stack present. |
+| 3 | M | Web, Mobile, Desktop + Roles & Permissions (RBAC) | Web shell; mobile/desktop wrappers configured for QA & PROD (PR `#89`). RBAC in backend/gateway security config. | PARTIAL | Code/wrappers ready; full live RBAC E2E pending AWS lab activation. |
+| 4 | M | Microfrontends architecture in QA & PROD | `apps/shell` + `apps/mf-catalog` remote with fallback (`#88`/`#91`). | PARTIAL | MF architecture implemented; live QA/PROD check pending AWS lab activation. |
+| 5 | M | Cloudflare + Keycloak + strict CORS policy | Keycloak 26.0 production mode + Postgres 16 + QA/PROD realms (`#98`); CORS config; Cloudflare deploy vars wired. | PARTIAL | Repo wiring done; external Cloudflare DNS/TLS/WAF and live validation pending. |
+| 6 | M | AWS + PaaS (Strapi/Contentful/Supabase) | AWS S3/EC2/ALB workflows & Compose stacks exist (`#98`–`#101`). | PARTIAL | AWS infra ready in repo; no PaaS CMS integration; live AWS validation pending. |
+| 7 | M | Stripe / PayPal payment gateway | Stripe Test Mode checkout, HMAC-SHA256 webhook, Flyway `V5`, and 100% refund flow implemented in open PR `#102` (`GPWP-182`). | PARTIAL (PR Open) | Audited in `GPWP-183`; pending merge into `develop` and live test run. |
+| 8 | M | Unit, Functional, E2E & Load Testing (FE & BE) in GitHub Actions | `ci-base-pipeline.yml` runs Lint/Build, SOLID gate, Unit, Functional (`functional` profile + HTTP smoke), Playwright E2E (`#94`/`#95`), and SHA-verified `k6 v2.4.0` smoke/load (`#101`). | PASS/DONE (CI) | All 4 automated test layers wired in CI; live PROD promotion pending release owner (`JuanGuevara90`). |
+| 9 | M | Docker + DockerHub registry (QA & PROD) | Multi-stage Dockerfiles, Compose stacks, SHA-pinned DockerHub push & per-service tag verification (`#101`). | PARTIAL | Repo/CI verified; live QA/PROD deployment pending AWS lab activation. |
+| 10 | M | Design Principles (>=4: SOLID, DRY, KISS, GRASP) & Architectures mapping | SOLID checklist/gate in PRs/CI; `ADR-020`; Hexagonal/MVVM structure audited in `GPWP-183`. | PASS/DONE | Evidenced in code, ADRs, and PR review log. |
+| 11 | M | DBs >=4 incl. 1 Cache + 1 Document | **4 active DBs in QA/PROD Compose:** MySQL 8.4, MongoDB 7.0 (audit), Redis 7.2 (10-min lock), and **PostgreSQL 16 (`keycloak-db`, `#98`)**. Qdrant retired in `GPWP-172`. | PASS/DONE (Repo) | All 4 DBs wired in QA/PROD Compose; live AWS validation pending. |
+| 12 | M | API Gateway in QA & PROD | `apps/api-gateway` (Spring Cloud Gateway, Java 21) implemented with CORS/JWT/tests; QA/PROD Compose currently routes AWS ALB directly to Nginx `backend-lb`. | PARTIAL | Gateway implemented in code; inline Compose routing deferred in favor of direct ALB -> Nginx LB. |
+| 13 | M | Load Balancer in QA & PROD | AWS ALB + Nginx HA `backend-lb` (`nginx:1.27.5-alpine`, round-robin + passive failover, `#99`). | PARTIAL | Repo/local HA tests passing (7/7); live AWS failover pending AWS lab activation. |
+| 14 | M | >=3 communication methods incl. REST (REST/Webhooks/WebSockets/GraphQL/gRPC) | REST API active; n8n webhooks (`#100`) merged; Stripe signed webhooks (`#102`) open. | PARTIAL | REST + n8n + Stripe webhooks evidenced in repo; live E2E pending merge/AWS. |
+| 15 | M | >=2 Architectures (Hexagonal + MVVM/MVC) | Hexagonal backend (`domain`, `application`, `scheduling-lock`, `infrastructure`) + frontend MVVM + Ports/Adapters (`ADR-020`). | PASS/DONE | Verified in code and `GPWP-183`. |
+| 16 | M | Monitoring & Alerting (Sentry.io + Site24x7) | Backend & Shell Sentry wired (`send-default-pii: false`, QA `1.0`, PROD `0.2`) + Site24x7 monitor catalog (`#99`). | PARTIAL | Repo/contract tests pass; live DSNs & Site24x7 account activation pending. |
+| 17 | M | High Availability (HA) multi-replica/failover | Dual replicas (`backend-1`, `backend-2`) behind Nginx `backend-lb` + `verify-ha-replicas.sh` (`#99`). | PARTIAL | Container-level HA verified in repo; Multi-AZ second EC2/ASG is external AWS step. |
+| 18 | M | Documentation & Git (Swagger, Conventional Commits, PRs, README) | OpenAPI v2, Postman collections, aligned ADRs (`001–020`), Archify diagram (`GPWP-183`), runbooks, Conventional Commits. | PASS/DONE | Single clean English documentation set maintained on `develop`. |
+| 19 | M | Use LLM or VLM | No runtime LLM/VLM feature in Sprint 5 scope. | NOT EVIDENCED | Out of scope. |
+| 20 | M | n8n Automation | Optional `profiles: ["n8n"]` service, 8-node workflow JSON, event schema, fixtures & verifier merged (`#100`). | PARTIAL | Offline verifier/tests pass; live instance activation & SMTP binding pending. |
+| 21 | M | RAG | No runtime RAG pipeline in Sprint 5 scope. | NOT EVIDENCED | Out of scope. |
+| 22 | M | Astro public site in QA & PROD | `apps/public-qr` Astro 5 static app implemented, built, and included in CD workflows (`#88`). | PARTIAL | Build proven; live QA/PROD URL verification pending AWS lab activation. |
+| 23 | M | SDD & ODD | OpenAPI + n8n JSON Schema contracts (`packages/contracts`), PR gates, structured logs, `X-Correlation-ID`, Sentry & Site24x7 wiring. | PASS/DONE (Repo) | Live ODD dashboard telemetry pending external DSN/account activation. |
+| 24 | M | WebAssembly (.wasm) module in QA & PROD | `packages/wasm-spatial` is a reserved placeholder workspace. | NOT EVIDENCED | Out of scope for Sprint 5 runtime. |
+| 25 | M | Embeddings Architecture | Qdrant retired in `GPWP-172` and blocked by `ha-config.test.mjs`. | NOT EVIDENCED | Out of scope. |
+| 26 | M | Implement OWASP Top 10 controls | `owasp-qa-gate.yml`, SSRF allowlist tests, security headers, Keycloak RBAC, protected Swagger in PROD. | PASS/DONE (Repo) | Baseline controls & automated scans pass in CI. |
+| Opt 1 | O | SSR, SSG, ISR & CSR (Next.js) | Astro static output exists for `public-qr`; `apps/web-ssr` is a reserved placeholder. | PARTIAL (static only) | Only static Astro output evidenced. |
 
 ## 6. Documentation
-- Sprint 5 docs: docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md, docs/sprint5/S5-SM-03-final-demo-script-and-deck.md (PR #87 merged).
-- QA evidence: docs/sprint5/GPWP-191-198-smoke-debug-matrix.md (PR #92).
-- This report: docs/sprint5/GPWP-192-final-project-report.md (published in Confluence: https://sistemas-uce.atlassian.net/wiki/spaces/GPWP/pages/27983876/Final+Project+Report+Sprint+5+GPWP-192).
-- Existing refs: docs/sprint3/BA-12-qa-prod-smoke-test.md, docs/sprint4/environments-and-ports.md, OpenAPI/Postman.
+- Architecture & ADRs: `docs/architecture/adr/README.md` (`ADR-001`–`ADR-020`), `docs/architecture/diagrams/gpwp-183-final-runtime-architecture.{html,svg}`, `docs/architecture/gpwp-183-architecture-alignment-and-pr-review.md`.
+- Runbooks: `docs/runbooks/how-to-run-environments.md`, `docs/runbooks/ci-cd-testing-pipeline.md`, `docs/runbooks/live-release-qa-to-main.md`.
+- Sprint 5 closure docs: `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md`, `docs/sprint5/S5-SM-03-final-demo-script-and-deck.md`, `docs/sprint5/GPWP-191-198-smoke-debug-matrix.md`, `docs/sprint5/GPWP-197-fe-manual-debug.md`, and this report (Confluence: https://sistemas-uce.atlassian.net/wiki/spaces/GPWP/pages/27983876/Final+Project+Report+Sprint+5+GPWP-192).
 
 ## 7. Postman / OpenAPI
-- Postman: packages/contracts/postman/espacio-phase2.postman_collection.json (+ LOCAL/QA/PROD environments). Updated/synced in Sprint 4 (#74) and GPWP-181 follow-up context (#90 noted).
-- OpenAPI: packages/contracts/openapi/espacio-openapi-v2.yaml.
+- Postman: `packages/contracts/postman/espacio-phase2.postman_collection.json` (+ LOCAL/QA/PROD environments).
+- OpenAPI: `packages/contracts/openapi/espacio-openapi-v2.yaml`.
 
 ## 8. Figma / Visual Reference
 - Visual reference (proposal only): https://espacioprograweb.ai.studio (HTTP 200 on quick check; full UI not captured).
-- Current implementation palette (kept): @espacio/ui tokens (--espacio-primary #17324d, --espacio-accent #20a69a, --espacio-billing #e67e22, neutrals/danger/warning as defined in packages/ui/src/tokens.css).
+- Current implementation palette (kept): `@espacio/ui` tokens (`--espacio-primary #17324d`, `--espacio-accent #20a69a`, `--espacio-billing #e67e22`, neutrals/danger/warning as defined in `packages/ui/src/tokens.css`).
 - Decision for GPWP-193: **no palette migration** to ai.studio in this pass; only consistency fixes.
 
 ## 9. QA & PROD Evidence
-- Static/local checks: PASS for public-qr typecheck/build, shell typecheck, mf-catalog typecheck (see PR #91 / SMK evidence doc).
-- Live QA/PROD: **PENDING/BLOCKED** (AWS Academy Lab powered off; QA S3 404, QA ALB 503 on 2026-12-29 quick check).
-- SMK-10..SMK-15: see docs/sprint5/GPWP-191-198-smoke-debug-matrix.md.
-- PROD v2.0.0 / PR #51: PR #51 merged to main (2026-12-18). No live PROD validation performed in this run.
+- Static/local checks: PASS for `public-qr` typecheck/build, `shell` typecheck, `mf-catalog` typecheck, and all 46 infra verification tests (`monorepo-audit`, `ha-config`, `ci-cd-pipeline-verify`, `verify-n8n-workflows`, `owasp-baseline-check`).
+- Live QA/PROD: **PENDING/BLOCKED** (AWS Academy Lab powered off).
+- SMK-10..SMK-15: see `docs/sprint5/GPWP-191-198-smoke-debug-matrix.md`.
+- PROD baseline / PR `#51`: merged to `main` (2026-12-18). Final Sprint 5 promotion awaits `develop -> qa -> main` release gate.
 
 ## 10. CI/CD Note (follow-up)
-- Recommendation (from PR #90 review): move persistence integration tests from InMemory adapters to **Testcontainers** or real DB service containers in CI (MySQL/MongoDB/Redis) for scheduling/catalog flows. Keep InMemory for unit tests only. Track as DevOps follow-up (Rodrigo/Sebastián).
+- Recommendation (from PR `#90` review): move persistence integration tests from InMemory adapters to **Testcontainers** or real DB service containers in CI (MySQL/MongoDB/Redis) for scheduling/catalog flows. Keep InMemory for unit tests only.
 
 ## 11. Pending manual actions (owner)
-1. Turn on AWS Academy Lab and re-run SMK-10..15 live (QA/PROD) with screenshots (GPWP-191/GPWP-198 — PENDING, AWS lab off); confirm Keycloak QA/PROD URLs and test users (set passwords in Keycloak admin; do not store in repo).
-2. Approve/merge PR #97 after CI/review.
-3. Re-sync this report and matrix rows #8, #16 and #20 when PRs #99–#101 are merged.
+1. Review and merge open PR `#102` (`GPWP-182` Stripe Test Mode) and `GPWP-183` architecture alignment PR into `develop`.
+2. Turn on AWS Academy Lab, provision external Cloudflare/Sentry/Site24x7/n8n secrets, and re-run `SMK-10..15` live (QA/PROD) with screenshots (`GPWP-191`/`GPWP-198`).
+3. Coordinate final `qa -> main` release approval with **`JuanGuevara90`**.

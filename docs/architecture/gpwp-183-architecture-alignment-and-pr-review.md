@@ -33,7 +33,7 @@
 | **n8n (`GPWP-187`)** | Optional `profiles: ["n8n"]`, 8-node workflow JSON, contract verifier + fixtures | Instance activation (`--profile n8n`), SMTP credential binding, real webhook secret |
 | **CI/CD & k6 (`GPWP-186`)** | `ci-base-pipeline.yml` (unit, functional, E2E, k6 SHA-256 verified), per-service exact tag check | Live QA/PROD deployment secrets & release-owner (`JuanGuevara90`) merge `qa -> main` |
 
-> **Cross-doc follow-up note:** `docs/sprint5/S5-SM-02-release-gate-and-26-req-checklist.md` (owned by Scrum Master) still reflects an earlier `dcc01ee` snapshot for items #5, #6, #11, #12, #16, #17, and #20. Update that checklist during release cutover after PR `#102` merges.
+> **Cross-doc alignment:** `README.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/runbooks/how-to-run-environments.md`, and `docs/sprint5/*` (`S5-SM-02`, `S5-SM-03`, `GPWP-192`) were synced in this branch (`GPWP-183`) and legacy Sprint 3–4 duplicates were removed so the repository maintains a single English source of truth.
 
 ---
 
