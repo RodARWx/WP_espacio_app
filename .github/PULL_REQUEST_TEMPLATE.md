@@ -32,6 +32,6 @@
 - PR / test log:
 - Requirement IDs covered:
 
-## Peer Review & Release Gate (`GPWP-179` / `GPWP-183`)
-- [ ] **Peer Review Approval** (single-approval policy for `develop` / `qa`; no self-approval)
-- [ ] **Release Owner Approval (`JuanGuevara90`)** *(required only for `qa -> main` production releases)*
+## Dual Approval Gate (`GPWP-56`)
+- [ ] **Software Architect Approval**
+- [ ] **QA / Tech Lead Approval**
