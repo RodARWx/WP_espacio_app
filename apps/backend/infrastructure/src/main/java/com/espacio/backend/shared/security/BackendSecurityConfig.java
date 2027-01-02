@@ -92,7 +92,7 @@ public class BackendSecurityConfig {
                     auth.requestMatchers(HttpMethod.DELETE, "/api/v1/visits/**")
                             .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
 
-                    // Pagos de depósito de asistencia (Checkout + Refund 100%)
+                    // Attendance deposit payments (Checkout + 100% Refund)
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/checkout")
                             .hasAnyRole("TENANT", "LANDLORD", "ADMIN", "VISITOR", "OWNER");
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/*/refund")
