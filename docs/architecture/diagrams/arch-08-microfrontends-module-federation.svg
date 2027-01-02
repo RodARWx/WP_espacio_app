@@ -181,7 +181,7 @@
 <text x="1144" y="720.5" font-family="Consolas, monospace" font-size="10.8" fill="#0F766E">remoteEntry.js -&gt; cdn/mf-admin/</text>
 </g>
 <rect x="26" y="826" width="1468" height="72" rx="10" fill="#17324D" filter="url(#shadow)"/>
-<text x="760" y="856" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Cloudflare WAF  →  AWS ALB  →  Spring Cloud API Gateway  →  ESPACIO Backend API</text>
+<text x="760" y="856" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF">Cloudflare WAF  →  AWS ALB  →  Nginx HA LB (backend-lb)  →  ESPACIO Backend Replicas (1 &amp; 2)</text>
 <text x="760" y="880" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" fill="#99F6E4">REST (/api/v1/*)  •  WebSockets STOMP (/ws)  •  GraphQL Read Facade (/graphql)  •  RAG Assistant (/api/v1/rag/query)  •  Bearer JWT + X-Correlation-ID</text>
 <line x1="272" y1="192" x2="272" y2="244" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow-teal)"/>
 <line x1="760" y1="192" x2="760" y2="244" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow-teal)"/>

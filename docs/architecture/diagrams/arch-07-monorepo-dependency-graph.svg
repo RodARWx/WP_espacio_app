@@ -117,7 +117,7 @@
 <text x="586.0" y="285" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">Root</text>
 <text x="60" y="314" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E242B">pnpm-workspace.yaml + turbo.json (Frontend/Wasm build &amp; cache graph)</text>
 <text x="60" y="330.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E242B">Maven multi-module / isolated POMs (apps/api-gateway + apps/backend)</text>
-<text x="60" y="347.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E242B">GitFlow: main &lt;- qa &lt;- develop &lt;- feature/*  |  Dual PR Gate (.github/CODEOWNERS)</text>
+<text x="60" y="347.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1E242B">GitFlow: main &lt;- qa &lt;- develop &lt;- feature/*  |  Single Peer Review (.github/CODEOWNERS)</text>
 <text x="60" y="363.5" font-family="Consolas, monospace" font-size="10.8" fill="#0F766E">Root scripts: pnpm dev | build | lint | test | test:e2e | codegen:api | wasm:build</text>
 </g>
 <g filter="url(#shadow)">
@@ -229,7 +229,7 @@
 <text x="60" y="788.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">Multi-stage Dockerfiles</text>
 <text x="60" y="805.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">Compose (local/QA/PROD)</text>
 <text x="60" y="821.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">MySQL, Mongo, Redis,</text>
-<text x="60" y="838.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">Qdrant, Keycloak, n8n</text>
+<text x="60" y="838.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">Postgres 16 (Keycloak), Keycloak, n8n</text>
 <text x="60" y="854.5" font-family="Consolas, monospace" font-size="10.8" fill="#0F766E">Owner: DevOps (Ioshua)</text>
 </g>
 <g filter="url(#shadow)">

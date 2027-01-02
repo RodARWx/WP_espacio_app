@@ -51,7 +51,7 @@
 <text x="428" y="180" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">• MySQL 8.4 JPA + Transactional Outbox</text>
 <text x="428" y="196.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">• MongoDB Spatial Sheets &amp; Audit Logs</text>
 <text x="428" y="213.0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">• Redis Atomic Locks &amp; QR Tokens</text>
-<text x="428" y="229.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">• Qdrant Vector DB &amp; Stripe ACL</text>
+<text x="428" y="229.5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.2" fill="#334155">• PostgreSQL 16 (IAM) &amp; Stripe ACL</text>
 </g>
 <g filter="url(#shadow)">
 <rect x="50" y="286" width="692" height="112" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
