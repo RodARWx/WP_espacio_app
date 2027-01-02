@@ -4,35 +4,45 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.sql.Types;
 import java.time.Instant;
+import org.hibernate.annotations.JdbcTypeCode;
 
 @Entity
 @Table(name = "escrow_accounts")
 public class AttendanceDepositJpaEntity {
 
     @Id
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "escrow_account_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String escrowAccountId;
 
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "booking_id", length = 36, nullable = false, unique = true, columnDefinition = "CHAR(36)")
     private String bookingId;
 
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "space_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String spaceId;
 
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "owner_id", length = 36, columnDefinition = "CHAR(36)")
     private String ownerId;
 
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "tenant_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String tenantId;
 
     @Column(name = "deposit_amount_cents", nullable = false)
     private long depositAmountCents;
 
+    @JdbcTypeCode(Types.CHAR)
     @Column(name = "currency", length = 3, nullable = false, columnDefinition = "CHAR(3)")
     private String currency;
 
-    @Column(name = "escrow_status", length = 32, nullable = false)
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "escrow_status", length = 32, nullable = false,
+            columnDefinition = "ENUM('PENDING','HELD','REFUNDED_100','RELEASED','DISPUTED','VOIDED')")
     private String escrowStatus;
 
     @Column(name = "stripe_checkout_session_id", length = 128, unique = true)
