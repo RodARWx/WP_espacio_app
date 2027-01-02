@@ -53,9 +53,11 @@ public class MySqlAttendanceDepositRepositoryAdapter implements AttendanceDeposi
         entity.setSpaceId(deposit.propertyId().toString());
         entity.setOwnerId(deposit.ownerId());
         entity.setTenantId(deposit.tenantId());
+        entity.setUserId(deposit.tenantId());
         entity.setDepositAmountCents(deposit.amountCents());
         entity.setCurrency(deposit.currency());
         entity.setEscrowStatus(deposit.status().name());
+        entity.setStatus("ACTIVE");
         entity.setStripeCheckoutSessionId(deposit.checkoutSessionId());
         entity.setStripePaymentIntentId(deposit.paymentIntentId());
         entity.setStripeRefundId(deposit.refundId());
@@ -64,6 +66,7 @@ public class MySqlAttendanceDepositRepositoryAdapter implements AttendanceDeposi
         entity.setSettledAt(deposit.settledAt());
         entity.setCreatedAt(deposit.createdAt());
         entity.setUpdatedAt(deposit.updatedAt());
+        entity.setUpdatedBy(deposit.tenantId());
         return entity;
     }
 

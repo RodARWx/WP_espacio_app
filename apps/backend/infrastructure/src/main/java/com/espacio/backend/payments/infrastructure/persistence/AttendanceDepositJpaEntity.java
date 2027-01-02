@@ -33,6 +33,10 @@ public class AttendanceDepositJpaEntity {
     @Column(name = "tenant_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
     private String tenantId;
 
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "user_id", length = 36, nullable = false, columnDefinition = "CHAR(36)")
+    private String userId;
+
     @Column(name = "deposit_amount_cents", nullable = false)
     private long depositAmountCents;
 
@@ -44,6 +48,11 @@ public class AttendanceDepositJpaEntity {
     @Column(name = "escrow_status", length = 32, nullable = false,
             columnDefinition = "ENUM('PENDING','HELD','REFUNDED_100','RELEASED','DISPUTED','VOIDED')")
     private String escrowStatus;
+
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "status", length = 16, nullable = false,
+            columnDefinition = "ENUM('ACTIVE','DELETED')")
+    private String status;
 
     @Column(name = "stripe_checkout_session_id", length = 128, unique = true)
     private String stripeCheckoutSessionId;
@@ -68,6 +77,13 @@ public class AttendanceDepositJpaEntity {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @JdbcTypeCode(Types.CHAR)
+    @Column(name = "updated_by", length = 36, columnDefinition = "CHAR(36)")
+    private String updatedBy;
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
 
     public String getEscrowAccountId() {
         return escrowAccountId;
@@ -195,5 +211,37 @@ public class AttendanceDepositJpaEntity {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public void setUpdatedBy(String updatedBy) {
+        this.updatedBy = updatedBy;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
     }
 }
